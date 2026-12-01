@@ -13,11 +13,8 @@ cd cluster/rc
 bash check_physics.sh
 bash make_table.sh map
 
-# time one run before starting the rest
-echo "timing one run ..."
-time bash run_one.sh 1 map.txt
-
-# all runs, 60 at a time, in the background (finished runs are skipped)
+# all runs in the background, one per core (finished runs are skipped)
 nohup bash run_local.sh map.txt > map_run.log 2>&1 &
+echo "running $(nproc) simulations at a time"
 echo "started: follow with  ls ~/dwpc_rc/map | wc -l   (2400 runs in total)"
 echo "when done:            bash ~/DWPC/cluster/rc/collect_rc.sh map"

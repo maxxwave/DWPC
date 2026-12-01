@@ -60,7 +60,7 @@ again select on the test set and overestimate the accuracy.
    computed from `A2` and `A4`.
 2. On the 64-core server: `bash ~/DWPC/cluster/rc/step2_sim.sh`
    (map at 0 K and 300 K, 1 and 4 wires, J0 = 0-1e13 A/m^2, dJ = 5e11-2e13 A/m^2, 5 seeds: 2400 runs,
-   about 2-3 min each, so about 2 h on 60 cores).
+   about 2-3 min each, so about 2 h with one run per core on 64 cores).
 3. When the runs are done: `bash collect_rc.sh map`, then `bash choose_point.sh map_results.tsv`.
    It writes `map_mean.txt` (mean over seeds) and prints the (J0, dJ) with the highest mean
    `cv_accuracy` for each T and Nwires.

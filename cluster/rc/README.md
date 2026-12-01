@@ -20,7 +20,7 @@ training half. Physical parameters are in `physics.sh` (one place for all scans)
 
 2. Run it, either on the 64-core server:
 
-       NJOBS=60 bash run_local.sh map.txt
+       bash run_local.sh map.txt                  # one run per core (NJOBS=40 for fewer)
 
    or on the Slurm cluster (after `bash cluster/deploy.sh`):
 

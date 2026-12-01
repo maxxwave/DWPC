@@ -1,0 +1,108 @@
+#!/bin/bash
+# Runs line number $1 of the table $2 (e.g. bash run_one.sh 17 gap.txt).
+# Results go to ~/dwpc_rc/<table name>/<run name>/
+LINE=$1
+TABLE=$2
+HERE=$(cd $(dirname $0) && pwd)
+DWPC_DIR=$(cd $HERE/../.. && pwd)
+source $HERE/physics.sh
+
+read NAME TASK NW NV TEMP GAP COUPLING J0 DJ SEED <<< "$(sed -n "${LINE}p" $TABLE)"
+RUN=$HOME/dwpc_rc/$(basename $TABLE .txt)/$NAME
+if [ -s $RUN/rc_multi_result.data ]; then exit 0; fi     # already done
+mkdir -p $RUN
+cd $RUN
+
+# DW starting positions: alternately in the right and left well
+X0=6.28e-8
+cat > input <<EOT
+Ms=$MS
+L=$L
+Ly=$LY
+Lz=$LZ
+Aex=$AEX
+alpha=$ALPHA
+Nwires=$NW
+rng_seed=$SEED
+a0=0
+a1=0
+a2=$A2
+a3=0
+a4=$A4
+a5=0
+a6=0
+a7=0
+a8=0
+H=0
+f=$FREQ
+use_DW_coupling=$COUPLING
+rij=$GAP
+use_edge_roughness=0
+H_edge_max=0
+edge_scale=0.5e-9
+edge_seed=0
+Dt=$DT
+totaltime=1e-9
+out_time=1e-10
+integrator=RK4
+pin=1
+Temperature=$TEMP
+use_Ms_T=0
+Tc=0
+Ms_exponent=0
+Ms_rescaling_exponent=1
+Aex_exponent=0
+pinning_exponent=0
+use_T_pulse=0
+T_pulse_peak=0
+T_pulse_t0=0
+T_pulse_sigma=0
+use_TTM=0
+TTM_gamma_e=0
+TTM_C_l=0
+TTM_G=0
+TTM_fluence=0
+TTM_t0=0
+TTM_sigma=0
+TTM_tau_cool=0
+TTM_tau_m=0
+TTM_spin_temperature=electron
+TTM_dt_max=1e-14
+P=$P_SPIN
+beta=$BETA
+j=1
+program=RC_multi
+EOT
+for ((i=0; i<NW; i++)); do
+  if [ $((i % 2)) -eq 0 ]; then echo "DW_x0_$i=$X0" >> input; else echo "DW_x0_$i=-$X0" >> input; fi
+  echo "DW_phi0_$i=0" >> input
+done
+
+if [ "$TASK" = "random" ]; then
+  python3 $DWPC_DIR/analysis/make_random_input.py 1280 $SEED > task_input
+else
+  cp $DWPC_DIR/sine_square_init task_input
+fi
+
+TAU=$(awk -v n=$NV -v t=$THETA 'BEGIN{printf "%g", n*t}')
+cat > rc_input <<EOT
+file=task_input
+input_mode=current
+T=$TAU
+Nv=$NV
+H0=0
+J0=$J0
+dJ=$DJ
+seed=$SEED
+cv_folds=5
+lambda_min=1e-4
+lambda_max=1e3
+lambda_steps=15
+EOT
+
+$DWPC_DIR/DWPC > log 2> err
+if [ "$TASK" = "random" ]; then
+  python3 $DWPC_DIR/analysis/rc_metrics.py . 20 > metrics.data
+  rm -f Signal_multi_dw.out Valid_Signal_multi_dw.out
+fi
+rm -f task_input accuracy_valid.data

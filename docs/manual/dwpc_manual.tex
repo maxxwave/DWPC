@@ -392,6 +392,8 @@ The RC programs read a second file, \texttt{rc\_input}, with the same syntax.
 \key{lambda} & fixed ridge regularisation $\alpha$, used by \key{spoken_digit_recognition} and \key{RC_multi} only when \key{cv_folds}$\,=0$ (the single-wire \key{RC} task uses $\alpha=0.001$)\\
 \key{cv_folds} & number of folds of the cross-validation (CV) that selects $\alpha$ on the training set only (default 5; 0 disables CV). Used by \key{RC_multi} and \key{spoken_digit_recognition}\\
 \key{lambda_min}, \key{lambda_max}, \key{lambda_steps} & log-spaced grid of $\alpha$ for the CV (defaults $10^{-4}$, $10^{3}$, 15); the selected $\alpha$ minimises the mean squared error on the held-out folds\\
+\key{input_mode} & \key{RC_multi} only: \texttt{field} (default; wire $j$ receives the field amplitude $H_0 + dH\,(0.001+u_k)\,m_{ji}$) or \texttt{current} (all wires receive the field amplitude \key{H0}, which may be 0, and wire $j$ carries the AC spin-polarised current density $[J_0 + dJ\,(0.001+u_k)\,m_{ji}]\sin(2\pi f t)$, entering through the adiabatic and non-adiabatic spin-transfer terms with \key{P} and \key{beta})\\
+\key{J0}, \key{dJ} & current-density offset and input scaling (A/m$^2$) for \key{input_mode=current}\\
 \key{split_block} & spoken digits: in each block of \key{split_block} utterances of a digit (default 50, one speaker), the first half is used for training and the second half for testing\\
 \key{lr}, \key{la}, \key{Ne} & learning rate, momentum and epochs of a gradient-descent readout; read by \key{RC} but unused (the call is commented out)\\
 \key{seed} & seed of the $\pm1$ input masks (drawn but not applied in the spoken-digit task)\\

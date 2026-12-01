@@ -36,6 +36,12 @@ namespace reservoir{
     std::default_random_engine rng;
     std::uniform_real_distribution<double> rng_dist(0.0,1.0);
     std::uniform_int_distribution<int> rng_int_dist(0,1);
+    // input of the multi-wire reservoir (rc_input key input_mode):
+    //  field   : V0_mdw[j] = H0 + dH*(0.001+u)*mask   (separate field amplitude per wire)
+    //  current : common field amplitude H0 on all wires (may be 0) and a spin-polarised AC current
+    //            per wire, j_j(t) = [J0 + dJ*(0.001+u)*mask] sin(omega t)  (A/m^2)
+    int input_mode = 0;           // 0 = field, 1 = current
+    double J0 = 0.0, dJ = 0.0;    // current density offset and input scaling (A/m^2)
 
     std::ofstream outputfile;
 
@@ -99,8 +105,14 @@ namespace reservoir{
                 double average_position=0.0;
 
                 // recalculate the field
-                for( int j = 0; j < stor::Nwires; j++)
-                    stor::V0_mdw[j] = Hc + dH*(0.001 + input_x[t])*mask(j,i);
+                for( int j = 0; j < stor::Nwires; j++) {
+                    if( input_mode == 1) {
+                        stor::V0_mdw[j] = Hc;
+                        stor::j_dens_dw[j] = J0 + dJ*(0.001 + input_x[t])*mask(j,i);
+                    } else {
+                        stor::V0_mdw[j] = Hc + dH*(0.001 + input_x[t])*mask(j,i);
+                    }
+                }
 
 
                 // In this loop we average over a time=theta
@@ -932,6 +944,19 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
             tau = rc_inputs.get<double>("T");
             theta = tau/no_nodes;
             read_cv_settings( rc_inputs);
+            std::string mode = rc_inputs.get<std::string>("input_mode", "field");
+            if( mode.compare("current") == 0) {
+                input_mode = 1;
+                J0 = rc_inputs.get<double>("J0", 0.0);
+                dJ = rc_inputs.get<double>("dJ", 0.0);
+                stor::j_dens = 1.0;              // J0 and dJ are given directly in A/m^2
+                calculate::ac_current = true;
+                std::cout << "Input mode: current, J0 = " << J0 << " A/m^2, dJ = " << dJ
+                          << " A/m^2, common field amplitude H0 = " << Hc << " A/m" << std::endl;
+            } else {
+                input_mode = 0;
+                std::cout << "Input mode: field, H0 = " << Hc << " A/m, dH = " << dH << " A/m" << std::endl;
+            }
 
             // the multi-wire integrator is set up in initialize() only for Nwires > 1;
             // set it up here as well so that RC_multi also runs as a single-wire baseline
@@ -952,8 +977,10 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
 
             double Ncorrect = multi_dw_batch_training( x_train, y_train, x_valid, y_valid);
             std::ofstream res("rc_multi_result.data");
-            res << "#Nwires\tNv\tH0\tdH\tNcorrect_test\tNtest\taccuracy_test" << std::endl;
-            res << stor::Nwires << "\t" << no_nodes << "\t" << Hc << "\t" << dH << "\t" << Ncorrect << "\t"
+            res << "#Nwires\tNv\ttheta\tinput_mode\tH0\tdH\tJ0\tdJ\tT\tgap\tcoupling\tseed\tNcorrect_test\tNtest\taccuracy_test" << std::endl;
+            res << stor::Nwires << "\t" << no_nodes << "\t" << theta << "\t" << (input_mode == 1 ? "current" : "field") << "\t"
+                << Hc << "\t" << dH << "\t" << J0 << "\t" << dJ << "\t" << stor::T0 << "\t" << stor::rij << "\t"
+                << stor::use_DW_coupling << "\t" << seed << "\t" << Ncorrect << "\t"
                 << y_valid.size() << "\t" << Ncorrect/double(y_valid.size()) << std::endl;
             res.close();
             return 1;

@@ -16,6 +16,7 @@
 
 namespace calculate{
     extern unsigned long long random_seed;
+    extern bool ac_current; // if true, the per-wire spin current is modulated as sin(omega*t) (RC_multi, input_mode=current)
     void seed_rng(const unsigned long long);
 	extern int N;
 	extern int a;

@@ -62,5 +62,9 @@ again select on the test set and overestimate the accuracy.
    (map at 0 K and 300 K, 1 and 4 wires, J0 = 0-1e13 A/m^2, dJ = 5e11-2e13 A/m^2, 5 seeds: 2400 runs,
    about 2-3 min each, so about 2 h with one run per core on 64 cores).
 3. When the runs are done: `bash collect_rc.sh map`, then `bash choose_point.sh map_results.tsv`.
-   It writes `map_mean.txt` (mean over seeds) and prints the (J0, dJ) with the highest mean
-   `cv_accuracy` for each T and Nwires.
+   It writes `map_mean.txt` (mean and std over seeds) and `map_best.txt` (the (J0, dJ) with the
+   highest mean `cv_accuracy` for each T and Nwires).
+4. `gnuplot plot_map.gp` draws the four accuracy maps (T = 0 and 300 K, 1 and 4 wires) into
+   `map_accuracy.pdf` and `map_accuracy.png`; the circle marks the working point. The quantity shown
+   (test or CV accuracy, or their std) is set by `col` at the top of the script. It also works on a
+   scan that is still running: cells without results stay white.

@@ -208,7 +208,7 @@ With \key{Nwires}~$>1$ and \key{use_DW_coupling=1}, the wires lie side by side i
 \begin{equation}
 H_i=H(t)-H_i^{\rm mono}-H_i^{\rm dd},\qquad H_i^{\rm mono}=-\sum_{j=i\pm1}\frac{M_sS\,(x_i-x_j)}{2\pi r_{ij}^3},\qquad r_{ij}^2=(x_i-x_j)^2+d^2 .
 \end{equation}
-The monopole term is the field $q/(4\pi r^2)$ of the neighbour's charge projected on the wire axis. A second term treats the transverse moment of each wall, $m_y=7.1\times10^{-18}$~A\,m$^2$ (constant in the code), as a point dipole:
+The monopole term is the field $q/(4\pi r^2)$ of the neighbour's charge projected on the wire axis. A second term treats the transverse moment of each wall, $m_y$ (key \key{DW_my}, default $7.1\times10^{-18}$~A\,m$^2$ for the 50~nm$\times$5~nm wire), as a point dipole:
 \begin{equation}
 H_i^{\rm dd}=\sum_{j=i\pm1}\frac{3m_y^2}{8\pi M_sS}\,\frac{(x_i-x_j)\left[(x_i-x_j)^2-4d^2\right]}{r_{ij}^7}.
 \end{equation}
@@ -347,6 +347,7 @@ Every key read from \texttt{input} on the \texttt{laser-thermal} branch. A dash 
 \key{Nwires} & --- & --- & number of wires (DWs)\\
 \key{use_DW_coupling} & --- & 0 & 1 switches on the inter-wire stray fields\\
 \key{rij} & m & $5\times10^{-8}$ & edge-to-edge gap; centre distance = \key{rij} + \key{Ly}\\
+\key{DW_my} & A\,m$^2$ & $7.1\times10^{-18}$ & transverse moment of the DW in the dipolar coupling\\
 \key{DW_x0_<i>} & m & 10 nm (wires 0, 1), 87.05 nm (others) & initial DW position in wire $i$\\
 \key{DW_phi0_<i>} & rad & 0 & initial DW angle in wire $i$\\}
 

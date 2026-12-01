@@ -19,5 +19,5 @@ time bash run_one.sh 1 map.txt
 
 # all runs, 60 at a time, in the background (finished runs are skipped)
 nohup bash run_local.sh map.txt > map_run.log 2>&1 &
-echo "started: follow with  ls ~/dwpc_rc/map | wc -l   (2640 runs in total)"
+echo "started: follow with  ls ~/dwpc_rc/map | wc -l   (2400 runs in total)"
 echo "when done:            bash ~/DWPC/cluster/rc/collect_rc.sh map"

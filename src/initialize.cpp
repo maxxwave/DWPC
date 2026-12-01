@@ -268,8 +268,11 @@ namespace stor{
         stor::use_DW_coupling = false;
         if ( inputs.get<int>("use_DW_coupling", 0) > 0)
             stor::use_DW_coupling = true;
+        // transverse moment of the DW used in the dipolar part of the coupling (A m^2);
+        // the default 7.1e-18 corresponds to the 50 nm x 5 nm Ni wire
+        stor::my = inputs.get<double>("DW_my", 7.1e-18);
         std::cout << "Use DW coupling = " << stor::use_DW_coupling << ", wire gap rij = " << stor::rij
-                  << " m (centre distance " << stor::rij + stor::Ly << " m)" << std::endl;
+                  << " m (centre distance " << stor::rij + stor::Ly << " m), DW my = " << stor::my << " A m^2" << std::endl;
 
 
         // default initial DW positions (as before), optionally overridden by

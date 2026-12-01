@@ -39,6 +39,7 @@ H=0
 f=$FREQ
 use_DW_coupling=$COUPLING
 rij=$GAP
+DW_my=$MY
 use_edge_roughness=0
 H_edge_max=0
 edge_scale=0.5e-9

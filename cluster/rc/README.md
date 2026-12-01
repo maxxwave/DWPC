@@ -1,0 +1,66 @@
+# Reservoir-computing scans (multi-wire, current input)
+
+All runs use `program=RC_multi` with `input_mode=current`: every wire receives its own
+AC spin-polarised current, j_i(t) = [J0 + dJ (0.001 + u) m_ik] sin(2 pi f t), with a binary
+mask m_ik = +-1 (or uniform in [-1,1], last column of the table, mask_type in rc_input),
+and the ridge parameter is chosen by 5-fold cross-validation on the
+training half. Physical parameters are in `physics.sh` (one place for all scans).
+
+1. Make a table of runs (one line per run):
+
+       cd ~/DWPC/cluster/rc
+       bash make_table.sh map                      # (J0, dJ) maps, 1 and 4 wires, 0 and 300 K
+       J0=5e11 dJ=1e12 bash make_table.sh nwires   # accuracy vs number of wires
+       J0=5e11 dJ=1e12 bash make_table.sh gap      # accuracy vs gap and temperature
+       J0=5e11 dJ=1e12 bash make_table.sh memory   # memory capacity and kernel rank
+       J0=5e11 dJ=1e12 bash make_table.sh spatial     # one wire = one neuron (Nv = 1), up to 1000 wires
+       J0=5e11 dJ=1e12 bash make_table.sh spatialmem  # the same, memory capacity and kernel rank
+
+   Run `map` first and choose the working point (J0, dJ) for the other scans from it.
+
+2. Run it, either on the 64-core server:
+
+       NJOBS=60 bash run_local.sh map.txt
+
+   or on the Slurm cluster (after `bash cluster/deploy.sh`):
+
+       N=$(wc -l < map.txt); sbatch --array=1-$N cluster/rc/rc_scan.sbatch cluster/rc/map.txt
+
+   Runs already finished are skipped, so a table can be restarted at any time.
+
+3. Collect (Slurm: first `SRC=dwpc_rc bash cluster/collect.sh`):
+
+       bash collect_rc.sh map        # -> map_results.tsv, one line per run
+
+Each run folder `~/dwpc_rc/<table>/<run>/` keeps `input`, `rc_input`, `log`,
+`rc_multi_result.data`, `cv_lambda_multi_dw.data` and, for the memory scan, `metrics.data`
+(memory capacity, kernel rank, effective dimension) and `memory_curve.data`.
+
+## Cost of the spatial scans
+
+The spatial scans use theta = 2 ns, one period of the 500 MHz drive, so that each input sees
+a whole cycle and is sampled at the same phase. The cost of a run grows with the number of
+wires: with Nv = 1, theta = 2 ns and Dt = 0.1 ps a run with 1000 wires takes about four hours
+on one core, and one with 8 wires a few minutes.
+Use NSEED=5 for a first pass (NSEED=5 J0=... dJ=... bash make_table.sh spatial).
+
+## Choosing a working point without using the test set
+
+Each line of `<table>_results.tsv` holds the test accuracy and the cross-validation scores
+(`cv_mse`, `cv_accuracy`) of the selected ridge parameter, which use the training half only.
+Choose working points (J0, dJ, gap, ...) by `cv_accuracy`, averaged over seeds, and report the
+test accuracy at the chosen point; taking the maximum of the test accuracy over a map would
+again select on the test set and overestimate the accuracy.
+
+## Step 2: the (J0, dJ) maps
+
+1. `physics.sh` holds the geometry, material and double-notch pinning of Ababei,
+   J. Magn. Magn. Mater. 655, 174399 (2026) (notch separation 150 nm). `check_physics.sh` stops
+   the step-2 script if `PINNING_SOURCE` is not `JMMM2026`. The DW starting positions are
+   computed from `A2` and `A4`.
+2. On the 64-core server: `bash ~/DWPC/cluster/rc/step2_sim.sh`
+   (map at 0 K and 300 K, 1 and 4 wires, J0 = 0-1e13 A/m^2, dJ = 5e11-2e13 A/m^2, 5 seeds: 2400 runs,
+   about 2-3 min each, so about 2 h on 60 cores).
+3. When the runs are done: `bash collect_rc.sh map`, then `bash choose_point.sh map_results.tsv`.
+   It writes `map_mean.txt` (mean over seeds) and prints the (J0, dJ) with the highest mean
+   `cv_accuracy` for each T and Nwires.

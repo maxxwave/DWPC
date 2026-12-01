@@ -36,6 +36,14 @@ namespace reservoir{
     std::default_random_engine rng;
     std::uniform_real_distribution<double> rng_dist(0.0,1.0);
     std::uniform_int_distribution<int> rng_int_dist(0,1);
+    // input of the multi-wire reservoir (rc_input key input_mode):
+    //  field   : V0_mdw[j] = H0 + dH*(0.001+u)*mask   (separate field amplitude per wire)
+    //  current : common field amplitude H0 on all wires (may be 0) and a spin-polarised AC current
+    //            per wire, j_j(t) = [J0 + dJ*(0.001+u)*mask] sin(omega t)  (A/m^2)
+    int input_mode = 0;           // 0 = field, 1 = current
+    int mask_uniform = 0;         // rc_input mask_type: binary (+1/-1, default) or uniform (in [-1,1])
+    double J0 = 0.0, dJ = 0.0;    // current density offset and input scaling (A/m^2)
+    double cv_best_mse = -1.0, cv_best_accuracy = -1.0;   // held-out (CV) scores of the selected lambda
 
     std::ofstream outputfile;
 
@@ -99,8 +107,14 @@ namespace reservoir{
                 double average_position=0.0;
 
                 // recalculate the field
-                for( int j = 0; j < stor::Nwires; j++)
-                    stor::V0_mdw[j] = Hc + dH*(0.001 + input_x[t])*mask(j,i);
+                for( int j = 0; j < stor::Nwires; j++) {
+                    if( input_mode == 1) {
+                        stor::V0_mdw[j] = Hc;
+                        stor::j_dens_dw[j] = J0 + dJ*(0.001 + input_x[t])*mask(j,i);
+                    } else {
+                        stor::V0_mdw[j] = Hc + dH*(0.001 + input_x[t])*mask(j,i);
+                    }
+                }
 
 
                 // In this loop we average over a time=theta
@@ -550,9 +564,10 @@ namespace reservoir{
             double acc = double(Ncorrect) / double(Ntested);
             out << lambda << "\t" << mse << "\t" << acc << std::endl;
             std::cout << "CV: lambda = " << lambda << "\t mean MSE = " << mse << "\t mean accuracy = " << acc << std::endl;
-            if( mse < best_mse) { best_mse = mse; best_lambda = lambda; }
+            if( mse < best_mse) { best_mse = mse; best_lambda = lambda; cv_best_accuracy = acc; }
         }
         out.close();
+        cv_best_mse = best_mse;
         std::cout << "CV: selected lambda = " << best_lambda << " (mean CV MSE " << best_mse << ")" << std::endl;
         if( lambda_steps > 1 && (best_lambda <= lambda_min*1.000001 || best_lambda >= lambda_max*0.999999))
             std::cout << "CV warning: the selected lambda is at the edge of the grid; widen lambda_min/lambda_max." << std::endl;
@@ -584,7 +599,9 @@ namespace reservoir{
         for( int i = 0; i < stor::Nwires; i++) {
             std::cout << "Wire " << i << " | " << std::fixed << std::setprecision(6);
             for (int j=0; j<no_nodes; j++){
-                mdw_mask(i,j) =  rng_int_dist(rng)*2.0 - 1.0  ; // binary mask, +1 or -1 (as in Sci. Rep. 11, 15587)
+                // binary mask, +1 or -1 (as in Sci. Rep. 11, 15587), or uniform in [-1,1] (mask_type=uniform),
+                // which is needed when Nv = 1: identical wires with a binary mask give only two distinct responses
+                mdw_mask(i,j) = mask_uniform ? (rng_dist(rng)*2.0 - 1.0) : (rng_int_dist(rng)*2.0 - 1.0);
                 std::cout << mdw_mask(i,j) << "\t";
             }
             std::cout << std::endl;
@@ -932,6 +949,22 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
             tau = rc_inputs.get<double>("T");
             theta = tau/no_nodes;
             read_cv_settings( rc_inputs);
+            std::string mtype = rc_inputs.get<std::string>("mask_type", "binary");
+            mask_uniform = (mtype.compare("uniform") == 0) ? 1 : 0;
+            std::cout << "Mask type: " << (mask_uniform ? "uniform in [-1,1]" : "binary +1/-1") << std::endl;
+            std::string mode = rc_inputs.get<std::string>("input_mode", "field");
+            if( mode.compare("current") == 0) {
+                input_mode = 1;
+                J0 = rc_inputs.get<double>("J0", 0.0);
+                dJ = rc_inputs.get<double>("dJ", 0.0);
+                stor::j_dens = 1.0;              // J0 and dJ are given directly in A/m^2
+                calculate::ac_current = true;
+                std::cout << "Input mode: current, J0 = " << J0 << " A/m^2, dJ = " << dJ
+                          << " A/m^2, common field amplitude H0 = " << Hc << " A/m" << std::endl;
+            } else {
+                input_mode = 0;
+                std::cout << "Input mode: field, H0 = " << Hc << " A/m, dH = " << dH << " A/m" << std::endl;
+            }
 
             // the multi-wire integrator is set up in initialize() only for Nwires > 1;
             // set it up here as well so that RC_multi also runs as a single-wire baseline
@@ -952,9 +985,12 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
 
             double Ncorrect = multi_dw_batch_training( x_train, y_train, x_valid, y_valid);
             std::ofstream res("rc_multi_result.data");
-            res << "#Nwires\tNv\tH0\tdH\tNcorrect_test\tNtest\taccuracy_test" << std::endl;
-            res << stor::Nwires << "\t" << no_nodes << "\t" << Hc << "\t" << dH << "\t" << Ncorrect << "\t"
-                << y_valid.size() << "\t" << Ncorrect/double(y_valid.size()) << std::endl;
+            res << "#Nwires\tNv\ttheta\tinput_mode\tH0\tdH\tJ0\tdJ\tT\tgap\tcoupling\tmask\tseed\tNcorrect_test\tNtest\taccuracy_test\tcv_mse\tcv_accuracy" << std::endl;
+            res << stor::Nwires << "\t" << no_nodes << "\t" << theta << "\t" << (input_mode == 1 ? "current" : "field") << "\t"
+                << Hc << "\t" << dH << "\t" << J0 << "\t" << dJ << "\t" << stor::T0 << "\t" << stor::rij << "\t"
+                << stor::use_DW_coupling << "\t" << (mask_uniform ? "uniform" : "binary") << "\t" << seed << "\t" << Ncorrect << "\t"
+                << y_valid.size() << "\t" << Ncorrect/double(y_valid.size()) << "\t"
+                << cv_best_mse << "\t" << cv_best_accuracy << std::endl;
             res.close();
             return 1;
         }

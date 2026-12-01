@@ -302,6 +302,8 @@ namespace calculate{
 
 
 
+    bool ac_current = false;
+
     void gradient ( std::vector<double> &dx, std::vector<double> &dphi, std::vector<double> &x, std::vector<double> &phi, const double time)
     {
         stor::update_temperature(time);
@@ -319,6 +321,7 @@ namespace calculate{
             double n_phi= noise(stor::T_sim, DWs);
 
             stor::u_dw[i]=current(time, stor::j_dens_dw[i]);
+            if( ac_current) stor::u_dw[i] *= sin(stor::omega*time);
 
             dphi[i] = prefac3*dEx + prefac4*sin(2*phi[i]) + zeeman_prefac2*H
                 + (stor::beta-stor::alpha)*stor::u_dw[i]/DWs;

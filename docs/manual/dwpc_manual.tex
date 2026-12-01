@@ -208,7 +208,7 @@ With \key{Nwires}~$>1$ and \key{use_DW_coupling=1}, the wires lie side by side i
 \begin{equation}
 H_i=H(t)-H_i^{\rm mono}-H_i^{\rm dd},\qquad H_i^{\rm mono}=-\sum_{j=i\pm1}\frac{M_sS\,(x_i-x_j)}{2\pi r_{ij}^3},\qquad r_{ij}^2=(x_i-x_j)^2+d^2 .
 \end{equation}
-The monopole term is the field $q/(4\pi r^2)$ of the neighbour's charge projected on the wire axis. A second term treats the transverse moment of each wall, $m_y=7.1\times10^{-18}$~A\,m$^2$ (constant in the code), as a point dipole:
+The monopole term is the field $q/(4\pi r^2)$ of the neighbour's charge projected on the wire axis. A second term treats the transverse moment of each wall, $m_y$ (key \key{DW_my}, default $7.1\times10^{-18}$~A\,m$^2$ for the 50~nm$\times$5~nm wire), as a point dipole:
 \begin{equation}
 H_i^{\rm dd}=\sum_{j=i\pm1}\frac{3m_y^2}{8\pi M_sS}\,\frac{(x_i-x_j)\left[(x_i-x_j)^2-4d^2\right]}{r_{ij}^7}.
 \end{equation}
@@ -347,6 +347,7 @@ Every key read from \texttt{input} on the \texttt{laser-thermal} branch. A dash 
 \key{Nwires} & --- & --- & number of wires (DWs)\\
 \key{use_DW_coupling} & --- & 0 & 1 switches on the inter-wire stray fields\\
 \key{rij} & m & $5\times10^{-8}$ & edge-to-edge gap; centre distance = \key{rij} + \key{Ly}\\
+\key{DW_my} & A\,m$^2$ & $7.1\times10^{-18}$ & transverse moment of the DW in the dipolar coupling\\
 \key{DW_x0_<i>} & m & 10 nm (wires 0, 1), 87.05 nm (others) & initial DW position in wire $i$\\
 \key{DW_phi0_<i>} & rad & 0 & initial DW angle in wire $i$\\}
 
@@ -392,6 +393,9 @@ The RC programs read a second file, \texttt{rc\_input}, with the same syntax.
 \key{lambda} & fixed ridge regularisation $\alpha$, used by \key{spoken_digit_recognition} and \key{RC_multi} only when \key{cv_folds}$\,=0$ (the single-wire \key{RC} task uses $\alpha=0.001$)\\
 \key{cv_folds} & number of folds of the cross-validation (CV) that selects $\alpha$ on the training set only (default 5; 0 disables CV). Used by \key{RC_multi} and \key{spoken_digit_recognition}\\
 \key{lambda_min}, \key{lambda_max}, \key{lambda_steps} & log-spaced grid of $\alpha$ for the CV (defaults $10^{-4}$, $10^{3}$, 15); the selected $\alpha$ minimises the mean squared error on the held-out folds\\
+\key{input_mode} & \key{RC_multi} only: \texttt{field} (default; wire $j$ receives the field amplitude $H_0 + dH\,(0.001+u_k)\,m_{ji}$) or \texttt{current} (all wires receive the field amplitude \key{H0}, which may be 0, and wire $j$ carries the AC spin-polarised current density $[J_0 + dJ\,(0.001+u_k)\,m_{ji}]\sin(2\pi f t)$, entering through the adiabatic and non-adiabatic spin-transfer terms with \key{P} and \key{beta})\\
+\key{mask_type} & \key{RC_multi} only: \texttt{binary} (default, $m_{ji}=\pm1$) or \texttt{uniform} ($m_{ji}$ uniform in $[-1,1]$). With \key{Nv}$\,=1$ and identical uncoupled wires a binary mask gives only two distinct responses\\
+\key{J0}, \key{dJ} & current-density offset and input scaling (A/m$^2$) for \key{input_mode=current}\\
 \key{split_block} & spoken digits: in each block of \key{split_block} utterances of a digit (default 50, one speaker), the first half is used for training and the second half for testing\\
 \key{lr}, \key{la}, \key{Ne} & learning rate, momentum and epochs of a gradient-descent readout; read by \key{RC} but unused (the call is commented out)\\
 \key{seed} & seed of the $\pm1$ input masks (drawn but not applied in the spoken-digit task)\\
@@ -615,7 +619,7 @@ using LAPACK \texttt{dgesv} (sine/square) or \texttt{dgelss} (spoken digits, sin
 \item Classify a sample as square when $\mathbf W\mathbf s_k>0.5$; report the number of correct samples in both sets.
 \end{enumerate}
 
-\paragraph{Several wires (\key{program=RC_multi}).} Implemented in \texttt{run\_\allowbreak multi}, \texttt{multi\_\allowbreak dw\_\allowbreak batch\_\allowbreak training} and \texttt{generate\_\allowbreak signal\_\allowbreak multi\_\allowbreak dw}. Each wire $j$ has its own mask $m_{ji}\in\{-1,+1\}$; during node $i$ the field amplitude of wire $j$ is $H_0 + dH\,(0.001+u_k)\,m_{ji}$, all wires are integrated together with \texttt{multi\_dw::runge\_kutta} (coupling and thermal noise as set in \texttt{input}), and the feature of node $i$ of wire $j$ is $x_j/(100~\mathrm{nm})$ at the end of the node, plus a bias. The data are split as above, $\alpha$ is selected by \key{cv_folds}-fold CV on the training set with consecutive blocks as folds, and the readout is then fitted on the whole training set. The test accuracy is written to \texttt{rc\_\allowbreak multi\_\allowbreak result.data}. With \key{Nwires}$\,=1$ the same program provides the single-wire reference.
+\paragraph{Several wires (\key{program=RC_multi}).} Implemented in \texttt{run\_\allowbreak multi}, \texttt{multi\_\allowbreak dw\_\allowbreak batch\_\allowbreak training} and \texttt{generate\_\allowbreak signal\_\allowbreak multi\_\allowbreak dw}. Each wire $j$ has its own mask $m_{ji}\in\{-1,+1\}$; during node $i$ the field amplitude of wire $j$ is $H_0 + dH\,(0.001+u_k)\,m_{ji}$, all wires are integrated together with \texttt{multi\_dw::runge\_kutta} (coupling and thermal noise as set in \texttt{input}), and the feature of node $i$ of wire $j$ is $x_j/(100~\mathrm{nm})$ at the end of the node, plus a bias. The data are split as above, $\alpha$ is selected by \key{cv_folds}-fold CV on the training set with consecutive blocks as folds, and the readout is then fitted on the whole training set. The test accuracy is written to \texttt{rc\_\allowbreak multi\_\allowbreak result.data}, together with the held-out MSE and accuracy of the selected $\alpha$ in the CV (\texttt{cv\_mse}, \texttt{cv\_accuracy}); choose operating points by the CV accuracy, not by the test accuracy. With \key{Nwires}$\,=1$ the same program provides the single-wire reference.
 
 \paragraph{Running it.}
 \begin{lstlisting}

@@ -51,3 +51,16 @@ Each line of `<table>_results.tsv` holds the test accuracy and the cross-validat
 Choose working points (J0, dJ, gap, ...) by `cv_accuracy`, averaged over seeds, and report the
 test accuracy at the chosen point; taking the maximum of the test accuracy over a map would
 again select on the test set and overestimate the accuracy.
+
+## Step 2: the (J0, dJ) maps
+
+1. Put the double-notch values of Ababei, J. Magn. Magn. Mater. 655, 174399 (2026) in `physics.sh`
+   (`A2`, `A4`, and `L`, `LY`, `LZ` if the geometry differs) and set `PINNING_SOURCE=JMMM2026`.
+   `check_physics.sh` stops the step-2 scripts until this is done. The DW starting positions are
+   computed from `A2` and `A4`.
+2. On the 64-core server: `bash ~/DWPC/cluster/rc/step2_sim.sh` (map at 0 K and 300 K, 2640 runs).
+3. On RECENT AIR, node 104: `bash ~/DWPC/cluster/rc/step2_recentair.sh`
+   (map300: 300 K only, larger currents, 800 runs).
+4. When the runs are done: `bash collect_rc.sh map` (and `map300`), then
+   `bash choose_point.sh map_results.tsv`. It writes `map_mean.txt` (mean over seeds) and prints
+   the (J0, dJ) with the highest mean `cv_accuracy` for each T and Nwires.

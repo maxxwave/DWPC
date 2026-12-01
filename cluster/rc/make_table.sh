@@ -2,7 +2,7 @@
 # Writes the list of runs of one scan to <scan>.txt, one run per line:
 #   name task Nwires Nv Temp gap coupling J0 dJ seed mask [theta]
 # (theta is optional; without it run_one.sh uses THETA from physics.sh)
-# Usage: bash make_table.sh map|nwires|gap|memory|spatial|spatialmem
+# Usage: bash make_table.sh map|map300|nwires|gap|memory|spatial|spatialmem
 # The (J0, dJ) working point of the scans nwires, gap and memory is set with
 #   J0=5e11 dJ=1e12 bash make_table.sh gap
 set -e
@@ -26,6 +26,20 @@ if [ "$SCAN" = "map" ]; then
       echo "map_T${T}_nw${NW}_J${j0}_dJ${dj}_s$s sine $NW $NV $T 50e-9 1 ${j0}e11 ${dj}e11 $s binary" >> $OUT
     done; done; done
   done; done
+fi
+
+if [ "$SCAN" = "map300" ]; then
+  # room temperature only, larger currents than 'map': in case 300 K needs a stronger drive
+  NSEED=${NSEED_MAP:-5}
+  T=300
+  for NW in 1 4; do
+    NV=$((40 / NW))
+    for j0 in 0 2 4 6 8 10 15 20 25 30; do
+    for dj in 5 10 15 20 25 30 40 50; do
+    for s in $(seq 1 $NSEED); do
+      echo "map300_nw${NW}_J${j0}_dJ${dj}_s$s sine $NW $NV $T 50e-9 1 ${j0}e11 ${dj}e11 $s binary" >> $OUT
+    done; done; done
+  done
 fi
 
 if [ "$SCAN" = "nwires" ]; then

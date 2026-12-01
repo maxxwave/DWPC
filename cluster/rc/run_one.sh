@@ -15,8 +15,8 @@ if [ -s $RUN/rc_multi_result.data ]; then exit 0; fi     # already done
 mkdir -p $RUN
 cd $RUN
 
-# DW starting positions: alternately in the right and left well
-X0=6.28e-8
+# DW starting positions: alternately in the right and left well, x0 = sqrt(-A2/(2 A4))
+X0=$(awk -v a2=$A2 -v a4=$A4 'BEGIN {printf "%.4e", sqrt(-a2 / (2 * a4))}')
 cat > input <<EOT
 Ms=$MS
 L=$L

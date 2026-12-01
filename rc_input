@@ -26,3 +26,14 @@ dH=1500
 lambda=2.1
 
 seed=27256
+
+#ridge regularisation: k-fold cross-validation on the training set only
+#cv_folds=0 disables CV and uses the fixed 'lambda' above
+cv_folds=5
+lambda_min=1e-4
+lambda_max=1e3
+lambda_steps=15
+
+#spoken digits: in each block of split_block utterances of a digit (50 per speaker in FSDD),
+#the first half is used for training and the second half for testing
+split_block=50

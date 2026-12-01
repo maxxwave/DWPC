@@ -12,9 +12,9 @@ training half. Physical parameters are in `physics.sh` (one place for all scans)
        bash make_table.sh map                      # (J0, dJ) maps, 1 and 4 wires, 0 and 300 K
        J0=5e11 dJ=1e12 bash make_table.sh nwires   # accuracy vs number of wires
        J0=5e11 dJ=1e12 bash make_table.sh separation   # accuracy vs nanowire separation and temperature
-       J0=5e11 dJ=1e12 bash make_table.sh memory   # memory capacity and kernel rank
+       J0=5e11 dJ=1e12 bash make_table.sh memory   # memory capacity, kernel and generalisation rank
        J0=5e11 dJ=1e12 bash make_table.sh spatial     # one wire = one neuron (Nv = 1), up to 1000 wires
-       J0=5e11 dJ=1e12 bash make_table.sh spatialmem  # the same, memory capacity and kernel rank
+       J0=5e11 dJ=1e12 bash make_table.sh spatialmem  # the same, memory capacity, kernel and generalisation rank
 
    Run `map` first and choose the working point (J0, dJ) for the other scans from it.
 
@@ -34,7 +34,11 @@ training half. Physical parameters are in `physics.sh` (one place for all scans)
 
 Each run folder `~/dwpc_rc/<table>/<run>/` keeps `input`, `rc_input`, `log`,
 `rc_multi_result.data`, `cv_lambda_multi_dw.data` and, for the memory scan, `metrics.data`
-(memory capacity, kernel rank, effective dimension) and `memory_curve.data`.
+(memory capacity, kernel rank, generalisation rank, effective dimension) and `memory_curve.data`.
+The random input (`analysis/make_random_input.py`) follows Vidamour et al., Nanotechnology 33, 485203
+(2022): 50 washout inputs, 200 i.i.d. sequences of 10 inputs (kernel rank and memory capacity) and
+200 sequences of 10 inputs sharing their last 3 (generalisation rank), 4050 inputs in total, so
+these runs take about 3 times longer than a sine/square run.
 
 ## Cost of the spatial scans
 

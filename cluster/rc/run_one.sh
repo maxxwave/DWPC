@@ -82,7 +82,7 @@ for ((i=0; i<NW; i++)); do
 done
 
 if [ "$TASK" = "random" ]; then
-  python3 $DWPC_DIR/analysis/make_random_input.py 1280 $SEED > task_input
+  python3 $DWPC_DIR/analysis/make_random_input.py 200 $SEED > task_input   # 200 sequences, 4050 inputs
 else
   cp $DWPC_DIR/sine_square_init task_input
 fi
@@ -106,7 +106,7 @@ EOT
 
 $DWPC_DIR/DWPC > log 2> err
 if [ "$TASK" = "random" ]; then
-  python3 $DWPC_DIR/analysis/rc_metrics.py . 20 > metrics.data
+  python3 $DWPC_DIR/analysis/rc_metrics.py . 200 20 0.1 > metrics.data
   rm -f Signal_multi_dw.out Valid_Signal_multi_dw.out
 fi
 rm -f task_input accuracy_valid.data

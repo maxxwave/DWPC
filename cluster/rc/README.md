@@ -38,8 +38,10 @@ Each run folder `~/dwpc_rc/<table>/<run>/` keeps `input`, `rc_input`, `log`,
 
 ## Cost of the spatial scans
 
-The cost of a run grows with the number of wires: with Nv = 1 and Dt = 0.1 ps a run with
-1000 wires takes about one hour on one core, and one with 8 wires well under a minute.
+The spatial scans use theta = 2 ns, one period of the 500 MHz drive, so that each input sees
+a whole cycle and is sampled at the same phase. The cost of a run grows with the number of
+wires: with Nv = 1, theta = 2 ns and Dt = 0.1 ps a run with 1000 wires takes about four hours
+on one core, and one with 8 wires a few minutes.
 Use NSEED=5 for a first pass (NSEED=5 J0=... dJ=... bash make_table.sh spatial).
 
 ## Choosing a working point without using the test set

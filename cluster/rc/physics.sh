@@ -14,4 +14,4 @@ FREQ=500e6        # frequency of the AC drive (Hz)
 P_SPIN=0.7        # spin polarisation
 BETA=0.04         # non-adiabatic STT parameter
 DT=1e-13          # time step (s)
-THETA=0.5e-9      # duration of one virtual node (s)
+THETA=0.5e-9      # duration of one virtual node (s); the spatial scans (Nv = 1) use 2 ns, see make_table.sh

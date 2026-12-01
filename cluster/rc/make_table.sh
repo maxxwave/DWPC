@@ -1,6 +1,7 @@
 #!/bin/bash
 # Writes the list of runs of one scan to <scan>.txt, one run per line:
-#   name task Nwires Nv Temp gap coupling J0 dJ seed mask
+#   name task Nwires Nv Temp gap coupling J0 dJ seed mask [theta]
+# (theta is optional; without it run_one.sh uses THETA from physics.sh)
 # Usage: bash make_table.sh map|nwires|gap|memory|spatial|spatialmem
 # The (J0, dJ) working point of the scans nwires, gap and memory is set with
 #   J0=5e11 dJ=1e12 bash make_table.sh gap
@@ -9,6 +10,7 @@ SCAN=$1
 J0=${J0:-5e11}
 DJ=${DJ:-1e12}
 NSEED=${NSEED:-10}
+THETA_SPATIAL=${THETA_SPATIAL:-2e-9}
 OUT=$SCAN.txt
 rm -f $OUT
 
@@ -68,7 +70,9 @@ if [ "$SCAN" = "memory" ]; then
 fi
 
 if [ "$SCAN" = "spatial" ] || [ "$SCAN" = "spatialmem" ]; then
-  # one wire = one neuron: Nv = 1, no time multiplexing. Binary and uniform masks,
+  # one wire = one neuron: Nv = 1, no time multiplexing. theta = one period of the 500 MHz
+  # drive (2 ns), so that every input sees a whole cycle and is sampled at the same phase.
+  # Binary and uniform masks,
   # coupled and uncoupled, 0 K and 300 K. 'spatial' = sine/square, 'spatialmem' = random input.
   TASK=sine; [ "$SCAN" = "spatialmem" ] && TASK=random
   for T in 0 300; do
@@ -76,7 +80,7 @@ if [ "$SCAN" = "spatial" ] || [ "$SCAN" = "spatialmem" ]; then
   for M in uniform binary; do
   for C in 1 0; do
     for s in $(seq 1 $NSEED); do
-      echo "${SCAN}_T${T}_nw${NW}_${M}_c${C}_s$s $TASK $NW 1 $T 50e-9 $C $J0 $DJ $s $M" >> $OUT
+      echo "${SCAN}_T${T}_nw${NW}_${M}_c${C}_s$s $TASK $NW 1 $T 50e-9 $C $J0 $DJ $s $M $THETA_SPATIAL" >> $OUT
     done
   done; done; done; done
 fi

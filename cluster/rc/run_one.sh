@@ -7,8 +7,9 @@ HERE=$(cd $(dirname $0) && pwd)
 DWPC_DIR=$(cd $HERE/../.. && pwd)
 source $HERE/physics.sh
 
-read NAME TASK NW NV TEMP GAP COUPLING J0 DJ SEED MASK <<< "$(sed -n "${LINE}p" $TABLE)"
+read NAME TASK NW NV TEMP GAP COUPLING J0 DJ SEED MASK THETA_RUN <<< "$(sed -n "${LINE}p" $TABLE)"
 [ -z "$MASK" ] && MASK=binary
+[ -z "$THETA_RUN" ] && THETA_RUN=$THETA
 RUN=$HOME/dwpc_rc/$(basename $TABLE .txt)/$NAME
 if [ -s $RUN/rc_multi_result.data ]; then exit 0; fi     # already done
 mkdir -p $RUN
@@ -85,7 +86,7 @@ else
   cp $DWPC_DIR/sine_square_init task_input
 fi
 
-TAU=$(awk -v n=$NV -v t=$THETA 'BEGIN{printf "%g", n*t}')
+TAU=$(awk -v n=$NV -v t=$THETA_RUN 'BEGIN{printf "%g", n*t}')
 cat > rc_input <<EOT
 file=task_input
 input_mode=current

@@ -11,7 +11,7 @@ training half. Physical parameters are in `physics.sh` (one place for all scans)
        cd ~/DWPC/cluster/rc
        bash make_table.sh map                      # (J0, dJ) maps, 1 and 4 wires, 0 and 300 K
        J0=5e11 dJ=1e12 bash make_table.sh nwires   # accuracy vs number of wires
-       J0=5e11 dJ=1e12 bash make_table.sh gap      # accuracy vs gap and temperature
+       J0=5e11 dJ=1e12 bash make_table.sh separation   # accuracy vs nanowire separation and temperature
        J0=5e11 dJ=1e12 bash make_table.sh memory   # memory capacity and kernel rank
        J0=5e11 dJ=1e12 bash make_table.sh spatial     # one wire = one neuron (Nv = 1), up to 1000 wires
        J0=5e11 dJ=1e12 bash make_table.sh spatialmem  # the same, memory capacity and kernel rank
@@ -48,7 +48,7 @@ Use NSEED=5 for a first pass (NSEED=5 J0=... dJ=... bash make_table.sh spatial).
 
 Each line of `<table>_results.tsv` holds the test accuracy and the cross-validation scores
 (`cv_mse`, `cv_accuracy`) of the selected ridge parameter, which use the training half only.
-Choose working points (J0, dJ, gap, ...) by `cv_accuracy`, averaged over seeds, and report the
+Choose working points (J0, dJ, nanowire separation, ...) by `cv_accuracy`, averaged over seeds, and report the
 test accuracy at the chosen point; taking the maximum of the test accuracy over a map would
 again select on the test set and overestimate the accuracy.
 

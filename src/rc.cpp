@@ -985,7 +985,7 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
 
             double Ncorrect = multi_dw_batch_training( x_train, y_train, x_valid, y_valid);
             std::ofstream res("rc_multi_result.data");
-            res << "#Nwires\tNv\ttheta\tinput_mode\tH0\tdH\tJ0\tdJ\tT\tgap\tcoupling\tmask\tseed\tNcorrect_test\tNtest\taccuracy_test\tcv_mse\tcv_accuracy" << std::endl;
+            res << "#Nwires\tNv\ttheta\tinput_mode\tH0\tdH\tJ0\tdJ\tT\tseparation\tcoupling\tmask\tseed\tNcorrect_test\tNtest\taccuracy_test\tcv_mse\tcv_accuracy" << std::endl;
             res << stor::Nwires << "\t" << no_nodes << "\t" << theta << "\t" << (input_mode == 1 ? "current" : "field") << "\t"
                 << Hc << "\t" << dH << "\t" << J0 << "\t" << dJ << "\t" << stor::T0 << "\t" << stor::rij << "\t"
                 << stor::use_DW_coupling << "\t" << (mask_uniform ? "uniform" : "binary") << "\t" << seed << "\t" << Ncorrect << "\t"

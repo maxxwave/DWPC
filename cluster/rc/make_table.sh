@@ -1,10 +1,10 @@
 #!/bin/bash
 # Writes the list of runs of one scan to <scan>.txt, one run per line:
-#   name task Nwires Nv Temp gap coupling J0 dJ seed mask [theta]
+#   name task Nwires Nv Temp separation coupling J0 dJ seed mask [theta]
 # (theta is optional; without it run_one.sh uses THETA from physics.sh)
-# Usage: bash make_table.sh map|nwires|gap|memory|spatial|spatialmem
-# The (J0, dJ) working point of the scans nwires, gap and memory is set with
-#   J0=5e11 dJ=1e12 bash make_table.sh gap
+# Usage: bash make_table.sh map|nwires|separation|memory|spatial|spatialmem
+# The (J0, dJ) working point of the scans nwires, separation and memory is set with
+#   J0=5e11 dJ=1e12 bash make_table.sh separation
 set -e
 SCAN=$1
 J0=${J0:-5e11}
@@ -43,21 +43,21 @@ if [ "$SCAN" = "nwires" ]; then
   done; done; done
 fi
 
-if [ "$SCAN" = "gap" ]; then
-  # accuracy vs edge-to-edge gap and temperature, 4 wires x 10 nodes; coupling off as reference
+if [ "$SCAN" = "separation" ]; then
+  # accuracy vs nanowire separation (edge to edge) and temperature, 4 wires x 10 nodes; coupling off as reference
   for T in 0 50 100 150 200 250 300; do
     for g in 10 20 30 40 50 60 70 80 90 100 110 120 150 200 300 500; do
     for s in $(seq 1 $NSEED); do
-      echo "gap_T${T}_g${g}_s$s sine 4 10 $T ${g}e-9 1 $J0 $DJ $s binary" >> $OUT
+      echo "sep_T${T}_g${g}_s$s sine 4 10 $T ${g}e-9 1 $J0 $DJ $s binary" >> $OUT
     done; done
     for s in $(seq 1 $NSEED); do
-      echo "gap_T${T}_off_s$s sine 4 10 $T 50e-9 0 $J0 $DJ $s binary" >> $OUT
+      echo "sep_T${T}_off_s$s sine 4 10 $T 50e-9 0 $J0 $DJ $s binary" >> $OUT
     done
   done
 fi
 
 if [ "$SCAN" = "memory" ]; then
-  # memory capacity and kernel rank with a random input, same grid as 'gap' plus number of wires
+  # memory capacity and kernel rank with a random input, same grid as 'separation' plus number of wires
   for T in 0 100 200 300; do
     for g in 10 20 40 60 80 100 120 150 200 300 500; do
     for s in $(seq 1 $NSEED); do

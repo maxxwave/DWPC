@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs line number $1 of the table $2 (e.g. bash run_one.sh 17 gap.txt).
+# Runs line number $1 of the table $2 (e.g. bash run_one.sh 17 separation.txt).
 # Results go to ~/dwpc_rc/<table name>/<run name>/
 LINE=$1
 TABLE=$2
@@ -7,7 +7,7 @@ HERE=$(cd $(dirname $0) && pwd)
 DWPC_DIR=$(cd $HERE/../.. && pwd)
 source $HERE/physics.sh
 
-read NAME TASK NW NV TEMP GAP COUPLING J0 DJ SEED MASK THETA_RUN <<< "$(sed -n "${LINE}p" $TABLE)"
+read NAME TASK NW NV TEMP SEP COUPLING J0 DJ SEED MASK THETA_RUN <<< "$(sed -n "${LINE}p" $TABLE)"
 [ -z "$MASK" ] && MASK=binary
 [ -z "$THETA_RUN" ] && THETA_RUN=$THETA
 RUN=$HOME/dwpc_rc/$(basename $TABLE .txt)/$NAME
@@ -38,7 +38,7 @@ a8=0
 H=0
 f=$FREQ
 use_DW_coupling=$COUPLING
-rij=$GAP
+rij=$SEP
 DW_my=$MY
 use_edge_roughness=0
 H_edge_max=0

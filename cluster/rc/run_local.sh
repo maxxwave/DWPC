@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs a whole table on one machine (e.g. the 64-core server), NJOBS runs at a time
-# (default: one per core). Usage: bash run_local.sh gap.txt   or   NJOBS=40 bash run_local.sh gap.txt
+# (default: one per core). Usage: bash run_local.sh separation.txt   or   NJOBS=40 bash run_local.sh separation.txt
 TABLE=$1
 NJOBS=${NJOBS:-$(nproc)}
 HERE=$(cd $(dirname $0) && pwd)

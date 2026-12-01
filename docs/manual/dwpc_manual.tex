@@ -204,7 +204,7 @@ with $n_\phi,n_x$ independent standard normal numbers drawn once per time step a
 %======================================================================
 \chapter{Physics: coupling between DWs in neighbouring wires}\label{ch:coupling}
 
-With \key{Nwires}~$>1$ and \key{use_DW_coupling=1}, the wires lie side by side in the plane with an edge-to-edge gap \key{rij}, so neighbouring DWs are a centre distance $d=r_{ij}+L_y$ apart across the wires. A head-to-head or tail-to-tail DW carries a net magnetic charge $q=2M_sS$, and to first order DWs in adjacent wires interact like point charges (Coulomb-like potential~\cite{hayward}). \dwpc{} adds the stray field of each nearest neighbour $j$ to the field acting on DW $i$:
+With \key{Nwires}~$>1$ and \key{use_DW_coupling=1}, the wires lie side by side in the plane at an edge-to-edge nanowire separation \key{rij}, so neighbouring DWs are a centre distance $d=r_{ij}+L_y$ apart across the wires. A head-to-head or tail-to-tail DW carries a net magnetic charge $q=2M_sS$, and to first order DWs in adjacent wires interact like point charges (Coulomb-like potential~\cite{hayward}). \dwpc{} adds the stray field of each nearest neighbour $j$ to the field acting on DW $i$:
 \begin{equation}
 H_i=H(t)-H_i^{\rm mono}-H_i^{\rm dd},\qquad H_i^{\rm mono}=-\sum_{j=i\pm1}\frac{M_sS\,(x_i-x_j)}{2\pi r_{ij}^3},\qquad r_{ij}^2=(x_i-x_j)^2+d^2 .
 \end{equation}
@@ -346,7 +346,7 @@ Every key read from \texttt{input} on the \texttt{laser-thermal} branch. A dash 
 \kwtable{
 \key{Nwires} & --- & --- & number of wires (DWs)\\
 \key{use_DW_coupling} & --- & 0 & 1 switches on the inter-wire stray fields\\
-\key{rij} & m & $5\times10^{-8}$ & edge-to-edge gap; centre distance = \key{rij} + \key{Ly}\\
+\key{rij} & m & $5\times10^{-8}$ & nanowire separation (edge to edge); centre distance = \key{rij} + \key{Ly}\\
 \key{DW_my} & A\,m$^2$ & $7.1\times10^{-18}$ & transverse moment of the DW in the dipolar coupling\\
 \key{DW_x0_<i>} & m & 10 nm (wires 0, 1), 87.05 nm (others) & initial DW position in wire $i$\\
 \key{DW_phi0_<i>} & rad & 0 & initial DW angle in wire $i$\\}
@@ -498,7 +498,7 @@ max $|m^{\rm DWPC}-m^{\rm ref}|$ & $4\times10^{-7}$ & $2.5\times10^{-7}$\\
 The deviations are at the level of the printed digits. Energy is conserved: at the end of the run (no cooling) $\tfrac{\gamma_e}{2}(T_e^2-T_0^2)+C_l(T_l-T_0)=1.1263662\times10^{9}$~J\,m$^{-3}$, equal to the absorbed energy density $P_0\sigma\sqrt{2\pi}$ to nine significant digits.
 
 \section{Coupling between two wires}
-Two DWs started at $\pm5$~nm in neighbouring wires, without pinning or field at 0~K, separate symmetrically under their mutual repulsion (Figure~\ref{fig:coupling}). After 2~ns their separation is 457, 240, 71 and 19~nm for gaps of 50, 100, 150 and 250~nm. Started exactly aligned, they stay at rest (unstable equilibrium); an offset of 0.01~nm grows.
+Two DWs started at $\pm5$~nm in neighbouring wires, without pinning or field at 0~K, separate symmetrically under their mutual repulsion (Figure~\ref{fig:coupling}). After 2~ns the distance between the DWs is 457, 240, 71 and 19~nm for nanowire separations of 50, 100, 150 and 250~nm. Started exactly aligned, they stay at rest (unstable equilibrium); an offset of 0.01~nm grows.
 
 \sidefig{figures/coupling.pdf}{Mutual repulsion of two DWs in neighbouring wires. The DWs start at $\pm5$~nm with no pinning, no field and $T=0$, and are pushed apart only by their stray fields (monopole model, Chapter~\ref{ch:coupling}). Curves: separation $x_0-x_1$ (log scale) for edge-to-edge wire spacings of 50, 100, 150 and 250~nm. The initial growth is exponential, with a rate that falls steeply with the spacing; after 2~ns the separations are 457, 240, 71 and 19~nm.}{fig:coupling}
 

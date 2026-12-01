@@ -41,6 +41,7 @@ namespace reservoir{
     //  current : common field amplitude H0 on all wires (may be 0) and a spin-polarised AC current
     //            per wire, j_j(t) = [J0 + dJ*(0.001+u)*mask] sin(omega t)  (A/m^2)
     int input_mode = 0;           // 0 = field, 1 = current
+    int mask_uniform = 0;         // rc_input mask_type: binary (+1/-1, default) or uniform (in [-1,1])
     double J0 = 0.0, dJ = 0.0;    // current density offset and input scaling (A/m^2)
 
     std::ofstream outputfile;
@@ -596,7 +597,9 @@ namespace reservoir{
         for( int i = 0; i < stor::Nwires; i++) {
             std::cout << "Wire " << i << " | " << std::fixed << std::setprecision(6);
             for (int j=0; j<no_nodes; j++){
-                mdw_mask(i,j) =  rng_int_dist(rng)*2.0 - 1.0  ; // binary mask, +1 or -1 (as in Sci. Rep. 11, 15587)
+                // binary mask, +1 or -1 (as in Sci. Rep. 11, 15587), or uniform in [-1,1] (mask_type=uniform),
+                // which is needed when Nv = 1: identical wires with a binary mask give only two distinct responses
+                mdw_mask(i,j) = mask_uniform ? (rng_dist(rng)*2.0 - 1.0) : (rng_int_dist(rng)*2.0 - 1.0);
                 std::cout << mdw_mask(i,j) << "\t";
             }
             std::cout << std::endl;
@@ -944,6 +947,9 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
             tau = rc_inputs.get<double>("T");
             theta = tau/no_nodes;
             read_cv_settings( rc_inputs);
+            std::string mtype = rc_inputs.get<std::string>("mask_type", "binary");
+            mask_uniform = (mtype.compare("uniform") == 0) ? 1 : 0;
+            std::cout << "Mask type: " << (mask_uniform ? "uniform in [-1,1]" : "binary +1/-1") << std::endl;
             std::string mode = rc_inputs.get<std::string>("input_mode", "field");
             if( mode.compare("current") == 0) {
                 input_mode = 1;
@@ -977,10 +983,10 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
 
             double Ncorrect = multi_dw_batch_training( x_train, y_train, x_valid, y_valid);
             std::ofstream res("rc_multi_result.data");
-            res << "#Nwires\tNv\ttheta\tinput_mode\tH0\tdH\tJ0\tdJ\tT\tgap\tcoupling\tseed\tNcorrect_test\tNtest\taccuracy_test" << std::endl;
+            res << "#Nwires\tNv\ttheta\tinput_mode\tH0\tdH\tJ0\tdJ\tT\tgap\tcoupling\tmask\tseed\tNcorrect_test\tNtest\taccuracy_test" << std::endl;
             res << stor::Nwires << "\t" << no_nodes << "\t" << theta << "\t" << (input_mode == 1 ? "current" : "field") << "\t"
                 << Hc << "\t" << dH << "\t" << J0 << "\t" << dJ << "\t" << stor::T0 << "\t" << stor::rij << "\t"
-                << stor::use_DW_coupling << "\t" << seed << "\t" << Ncorrect << "\t"
+                << stor::use_DW_coupling << "\t" << (mask_uniform ? "uniform" : "binary") << "\t" << seed << "\t" << Ncorrect << "\t"
                 << y_valid.size() << "\t" << Ncorrect/double(y_valid.size()) << std::endl;
             res.close();
             return 1;

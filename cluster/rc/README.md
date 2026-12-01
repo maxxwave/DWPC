@@ -2,7 +2,8 @@
 
 All runs use `program=RC_multi` with `input_mode=current`: every wire receives its own
 AC spin-polarised current, j_i(t) = [J0 + dJ (0.001 + u) m_ik] sin(2 pi f t), with a binary
-mask m_ik = +-1, and the ridge parameter is chosen by 5-fold cross-validation on the
+mask m_ik = +-1 (or uniform in [-1,1], last column of the table, mask_type in rc_input),
+and the ridge parameter is chosen by 5-fold cross-validation on the
 training half. Physical parameters are in `physics.sh` (one place for all scans).
 
 1. Make a table of runs (one line per run):
@@ -12,6 +13,8 @@ training half. Physical parameters are in `physics.sh` (one place for all scans)
        J0=5e11 dJ=1e12 bash make_table.sh nwires   # accuracy vs number of wires
        J0=5e11 dJ=1e12 bash make_table.sh gap      # accuracy vs gap and temperature
        J0=5e11 dJ=1e12 bash make_table.sh memory   # memory capacity and kernel rank
+       J0=5e11 dJ=1e12 bash make_table.sh spatial     # one wire = one neuron (Nv = 1), up to 1000 wires
+       J0=5e11 dJ=1e12 bash make_table.sh spatialmem  # the same, memory capacity and kernel rank
 
    Run `map` first and choose the working point (J0, dJ) for the other scans from it.
 
@@ -32,3 +35,9 @@ training half. Physical parameters are in `physics.sh` (one place for all scans)
 Each run folder `~/dwpc_rc/<table>/<run>/` keeps `input`, `rc_input`, `log`,
 `rc_multi_result.data`, `cv_lambda_multi_dw.data` and, for the memory scan, `metrics.data`
 (memory capacity, kernel rank, effective dimension) and `memory_curve.data`.
+
+## Cost of the spatial scans
+
+The cost of a run grows with the number of wires: with Nv = 1 and Dt = 0.1 ps a run with
+1000 wires takes about one hour on one core, and one with 8 wires well under a minute.
+Use NSEED=5 for a first pass (NSEED=5 J0=... dJ=... bash make_table.sh spatial).

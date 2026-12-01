@@ -7,7 +7,7 @@ SCAN=$1
 DIR=$HOME/dwpc_rc_all/$SCAN
 [ -d $DIR ] || DIR=$HOME/dwpc_rc/$SCAN
 OUT=${SCAN}_results.tsv
-echo -e "name\tNwires\tNv\ttheta\tinput_mode\tH0\tdH\tJ0\tdJ\tT\tgap\tcoupling\tseed\tNcorrect_test\tNtest\taccuracy_test\tMC\tKR\tDeff" > $OUT
+echo -e "name\tNwires\tNv\ttheta\tinput_mode\tH0\tdH\tJ0\tdJ\tT\tgap\tcoupling\tmask\tseed\tNcorrect_test\tNtest\taccuracy_test\tMC\tKR\tDeff" > $OUT
 for R in $DIR/*/; do
   N=$(basename $R)
   [ -s $R/rc_multi_result.data ] || continue

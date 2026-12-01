@@ -7,7 +7,8 @@ HERE=$(cd $(dirname $0) && pwd)
 DWPC_DIR=$(cd $HERE/../.. && pwd)
 source $HERE/physics.sh
 
-read NAME TASK NW NV TEMP GAP COUPLING J0 DJ SEED <<< "$(sed -n "${LINE}p" $TABLE)"
+read NAME TASK NW NV TEMP GAP COUPLING J0 DJ SEED MASK <<< "$(sed -n "${LINE}p" $TABLE)"
+[ -z "$MASK" ] && MASK=binary
 RUN=$HOME/dwpc_rc/$(basename $TABLE .txt)/$NAME
 if [ -s $RUN/rc_multi_result.data ]; then exit 0; fi     # already done
 mkdir -p $RUN
@@ -94,6 +95,7 @@ H0=0
 J0=$J0
 dJ=$DJ
 seed=$SEED
+mask_type=$MASK
 cv_folds=5
 lambda_min=1e-4
 lambda_max=1e3

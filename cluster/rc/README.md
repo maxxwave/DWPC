@@ -41,3 +41,11 @@ Each run folder `~/dwpc_rc/<table>/<run>/` keeps `input`, `rc_input`, `log`,
 The cost of a run grows with the number of wires: with Nv = 1 and Dt = 0.1 ps a run with
 1000 wires takes about one hour on one core, and one with 8 wires well under a minute.
 Use NSEED=5 for a first pass (NSEED=5 J0=... dJ=... bash make_table.sh spatial).
+
+## Choosing a working point without using the test set
+
+Each line of `<table>_results.tsv` holds the test accuracy and the cross-validation scores
+(`cv_mse`, `cv_accuracy`) of the selected ridge parameter, which use the training half only.
+Choose working points (J0, dJ, gap, ...) by `cv_accuracy`, averaged over seeds, and report the
+test accuracy at the chosen point; taking the maximum of the test accuracy over a map would
+again select on the test set and overestimate the accuracy.

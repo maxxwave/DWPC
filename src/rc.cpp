@@ -43,6 +43,7 @@ namespace reservoir{
     int input_mode = 0;           // 0 = field, 1 = current
     int mask_uniform = 0;         // rc_input mask_type: binary (+1/-1, default) or uniform (in [-1,1])
     double J0 = 0.0, dJ = 0.0;    // current density offset and input scaling (A/m^2)
+    double cv_best_mse = -1.0, cv_best_accuracy = -1.0;   // held-out (CV) scores of the selected lambda
 
     std::ofstream outputfile;
 
@@ -563,9 +564,10 @@ namespace reservoir{
             double acc = double(Ncorrect) / double(Ntested);
             out << lambda << "\t" << mse << "\t" << acc << std::endl;
             std::cout << "CV: lambda = " << lambda << "\t mean MSE = " << mse << "\t mean accuracy = " << acc << std::endl;
-            if( mse < best_mse) { best_mse = mse; best_lambda = lambda; }
+            if( mse < best_mse) { best_mse = mse; best_lambda = lambda; cv_best_accuracy = acc; }
         }
         out.close();
+        cv_best_mse = best_mse;
         std::cout << "CV: selected lambda = " << best_lambda << " (mean CV MSE " << best_mse << ")" << std::endl;
         if( lambda_steps > 1 && (best_lambda <= lambda_min*1.000001 || best_lambda >= lambda_max*0.999999))
             std::cout << "CV warning: the selected lambda is at the edge of the grid; widen lambda_min/lambda_max." << std::endl;
@@ -983,11 +985,12 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
 
             double Ncorrect = multi_dw_batch_training( x_train, y_train, x_valid, y_valid);
             std::ofstream res("rc_multi_result.data");
-            res << "#Nwires\tNv\ttheta\tinput_mode\tH0\tdH\tJ0\tdJ\tT\tgap\tcoupling\tmask\tseed\tNcorrect_test\tNtest\taccuracy_test" << std::endl;
+            res << "#Nwires\tNv\ttheta\tinput_mode\tH0\tdH\tJ0\tdJ\tT\tgap\tcoupling\tmask\tseed\tNcorrect_test\tNtest\taccuracy_test\tcv_mse\tcv_accuracy" << std::endl;
             res << stor::Nwires << "\t" << no_nodes << "\t" << theta << "\t" << (input_mode == 1 ? "current" : "field") << "\t"
                 << Hc << "\t" << dH << "\t" << J0 << "\t" << dJ << "\t" << stor::T0 << "\t" << stor::rij << "\t"
                 << stor::use_DW_coupling << "\t" << (mask_uniform ? "uniform" : "binary") << "\t" << seed << "\t" << Ncorrect << "\t"
-                << y_valid.size() << "\t" << Ncorrect/double(y_valid.size()) << std::endl;
+                << y_valid.size() << "\t" << Ncorrect/double(y_valid.size()) << "\t"
+                << cv_best_mse << "\t" << cv_best_accuracy << std::endl;
             res.close();
             return 1;
         }

@@ -465,6 +465,116 @@ namespace reservoir{
 	return Ncorrect;
     }
 
+
+    // ------------------------------------------------------------------
+    // Ridge regression helpers with k-fold cross-validation (CV) of the
+    // regularisation parameter. Convention as in linear_regression2:
+    // lambda is the "regression factor"; lambda^2 is added to S^T S.
+    // ------------------------------------------------------------------
+
+    // P(i,j) = sum_k W(j,k) S(i,k)
+    void ridge_predict( array_t<2,double> &P, array_t<2,double> &S, array_t<2,double> &W)
+    {
+        P.assign( S.size(0), W.size(0), 0.0);
+        for( int i = 0; i < S.size(0); i++)
+            for( int j = 0; j < W.size(0); j++){
+                double sum = 0.0;
+                for( int k = 0; k < S.size(1); k++) sum += W(j,k) * S(i,k);
+                P(i,j) = sum;
+            }
+    }
+
+    // one output: class = (P > 0.5); several outputs: class = index of the largest output
+    int ridge_ncorrect( array_t<2,double> &P, array_t<2,double> &Y)
+    {
+        int Ncorrect = 0;
+        for( int i = 0; i < P.size(0); i++){
+            if( P.size(1) == 1) {
+                Ncorrect += ( ((P(i,0) > 0.5) ? 1 : 0) == int(std::round(Y(i,0))) ) ? 1 : 0;
+            } else {
+                int pind = 0, yind = 0;
+                for( int j = 1; j < P.size(1); j++){
+                    if( P(i,j) > P(i,pind)) pind = j;
+                    if( Y(i,j) > Y(i,yind)) yind = j;
+                }
+                Ncorrect += (pind == yind) ? 1 : 0;
+            }
+        }
+        return Ncorrect;
+    }
+
+    // copy the rows listed in idx
+    void take_rows( array_t<2,double> &out, array_t<2,double> &in, std::vector<int> &idx)
+    {
+        out.assign( idx.size(), in.size(1), 0.0);
+        for( int r = 0; r < idx.size(); r++)
+            for( int c = 0; c < in.size(1); c++)
+                out(r,c) = in(idx[r], c);
+    }
+
+    // k-fold CV over a log-spaced grid of lambda. The selected lambda minimises the mean
+    // squared error of the readout on the held-out folds (standard criterion for ridge
+    // regression); the held-out classification accuracy is reported as well.
+    // contiguous = true : folds are consecutive blocks (time series, task 1)
+    // contiguous = false: sample i goes to fold i % nfold (data sorted by class, task 2)
+    double select_lambda_cv( array_t<2,double> &S, array_t<2,double> &Y, int nfold, bool contiguous,
+                             double lambda_min, double lambda_max, int lambda_steps, const char* file)
+    {
+        const int Ns = S.size(0);
+        const int Nout = Y.size(1);
+        std::ofstream out(file);
+        out << "#lambda\tmean_cv_mse\tmean_cv_accuracy" << std::endl;
+        double best_lambda = lambda_min, best_mse = 1e300;
+        for( int l = 0; l < lambda_steps; l++){
+            double lambda = (lambda_steps > 1) ?
+                lambda_min * std::pow( lambda_max/lambda_min, double(l)/double(lambda_steps-1)) : lambda_min;
+            int Ncorrect = 0, Ntested = 0;
+            double sq = 0.0;
+            for( int f = 0; f < nfold; f++){
+                std::vector<int> itrain, itest;
+                for( int i = 0; i < Ns; i++){
+                    int fold = contiguous ? (i * nfold) / Ns : i % nfold;
+                    if( fold == f) itest.push_back(i); else itrain.push_back(i);
+                }
+                array_t<2,double> Str, Ytr, Ste, Yte, W, P;
+                take_rows( Str, S, itrain); take_rows( Ytr, Y, itrain);
+                take_rows( Ste, S, itest);  take_rows( Yte, Y, itest);
+                linear_regression2( Nout, W, Str, Ytr, lambda);
+                ridge_predict( P, Ste, W);
+                Ncorrect += ridge_ncorrect( P, Yte);
+                Ntested  += itest.size();
+                for( int i = 0; i < P.size(0); i++)
+                    for( int j = 0; j < Nout; j++) sq += (P(i,j) - Yte(i,j))*(P(i,j) - Yte(i,j));
+            }
+            double mse = sq / double(Ntested);
+            double acc = double(Ncorrect) / double(Ntested);
+            out << lambda << "\t" << mse << "\t" << acc << std::endl;
+            std::cout << "CV: lambda = " << lambda << "\t mean MSE = " << mse << "\t mean accuracy = " << acc << std::endl;
+            if( mse < best_mse) { best_mse = mse; best_lambda = lambda; }
+        }
+        out.close();
+        std::cout << "CV: selected lambda = " << best_lambda << " (mean CV MSE " << best_mse << ")" << std::endl;
+        if( lambda_steps > 1 && (best_lambda <= lambda_min*1.000001 || best_lambda >= lambda_max*0.999999))
+            std::cout << "CV warning: the selected lambda is at the edge of the grid; widen lambda_min/lambda_max." << std::endl;
+        return best_lambda;
+    }
+
+    // CV settings, read from rc_input (defaults in brackets):
+    // cv_folds [5] (0 = no CV, use 'lambda'), lambda_min [1e-4], lambda_max [1e3], lambda_steps [15]
+    int cv_folds = 5;
+    double cv_lambda_min = 1e-4, cv_lambda_max = 1e3, cv_fixed_lambda = 1e-3;
+    int cv_lambda_steps = 15;
+    void read_cv_settings( input_map_t &rc_inputs)
+    {
+        cv_folds        = rc_inputs.get<int>("cv_folds", 5);
+        cv_lambda_min   = rc_inputs.get<double>("lambda_min", 1e-4);
+        cv_lambda_max   = rc_inputs.get<double>("lambda_max", 1e3);
+        cv_lambda_steps = rc_inputs.get<int>("lambda_steps", 15);
+        cv_fixed_lambda = rc_inputs.get<double>("lambda", 1e-3);
+        std::cout << "CV folds = " << cv_folds << ", lambda grid = [" << cv_lambda_min << ", "
+                  << cv_lambda_max << "] (" << cv_lambda_steps << " values), fixed lambda = " << cv_fixed_lambda << std::endl;
+    }
+
     double multi_dw_batch_training( std::vector<double> &input_x, std::vector<double> &input_y, std::vector<double> &valid_x, std::vector<double> &valid_y)
     {
         //initialize the mask
@@ -474,7 +584,7 @@ namespace reservoir{
         for( int i = 0; i < stor::Nwires; i++) {
             std::cout << "Wire " << i << " | " << std::fixed << std::setprecision(6);
             for (int j=0; j<no_nodes; j++){
-                mdw_mask(i,j) =  rng_dist(rng)*2.0 - 1.0  ;
+                mdw_mask(i,j) =  rng_int_dist(rng)*2.0 - 1.0  ; // binary mask, +1 or -1 (as in Sci. Rep. 11, 15587)
                 std::cout << mdw_mask(i,j) << "\t";
             }
             std::cout << std::endl;
@@ -486,9 +596,17 @@ namespace reservoir{
 
         Signal.assign( input_x.size(), 1 + stor::Nwires*no_nodes, 0.0);
 
-        generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
+generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
 
-        linear_regression( Nout, Weights, Signal, input_y );
+        // targets as a (Ns x 1) array for the ridge helpers
+        array_t<2,double> Ytrain;
+        Ytrain.assign( input_y.size(), 1, 0.0);
+        for( int i = 0; i < input_y.size(); i++) Ytrain(i,0) = input_y[i];
+        // regularisation: k-fold CV on the training set only (contiguous folds: time series)
+        double lambda = cv_fixed_lambda;
+        if( cv_folds > 1)
+            lambda = select_lambda_cv( Signal, Ytrain, cv_folds, true, cv_lambda_min, cv_lambda_max, cv_lambda_steps, "cv_lambda_multi_dw.data");
+        linear_regression2( Nout, Weights, Signal, Ytrain, lambda);
 
         std::cout << "Bias = " << Weights(0,0) << std::endl;
         std::cout << "Weights = " << std::endl;
@@ -546,36 +664,33 @@ namespace reservoir{
         }
     }
 
+    // Reads the spectrogram file Signal_in.data: one utterance per line,
+    // 1024 spectrogram values (64 bands x 16 time steps, band by band) followed by the digit label.
+    // The number of utterances is taken from the file (previously fixed to 2000).
     void read_spectogram( array_t <2,double> &sp_sig){
 
-        //std::ifstream file("spoken_digit_files/Nicolas.dat");
         std::ifstream file("Signal_in.data");
         if(!file) {
             std::cerr<<"Failed to open the spectogram file!"<<std::endl;
         }
-        /*int num_lines=0;
-          std::string line;
-          while (std::getline(file, line))
-          ++num_lines;
-          std::cout<<"No of lines is:" <<num_lines<<std::endl;
-
-          if(num_lines==0) std::cerr<<"The spectogram is empty or is not appropriate format! "<<std::endl;
-          */
-        sp_sig.assign( 2000, 1025, 1.0 );
-        //loop over the rows and columns
-        for (int i=0; i<2000; i++){
-            for (int j=0; j<1025; j++){
-                file>>sp_sig(i,j);
-                //std::cout<<sp_sig(i,j)<<"\t"<<std::endl;
-            }
-        }
-        std::cout<<"Sizes of the matrix sp_sig ........."<<sp_sig.size(0)<<"\t"<<sp_sig.size(1)<<std::endl;
+        std::vector<double> values;
+        double v;
+        while( file >> v) values.push_back(v);
         file.close();
+        const int ncol = 1025;
+        if( values.size() == 0 || values.size() % ncol != 0)
+            std::cerr << "The spectogram file does not contain a whole number of lines of " << ncol << " values!" << std::endl;
+        int nrow = values.size() / ncol;
+        sp_sig.assign( nrow, ncol, 0.0 );
+        for (int i=0; i<nrow; i++)
+            for (int j=0; j<ncol; j++)
+                sp_sig(i,j) = values[i*ncol + j];
+        std::cout<<"Sizes of the matrix sp_sig ........."<<sp_sig.size(0)<<"\t"<<sp_sig.size(1)<<std::endl;
     }
 
     void get_signal_digit(array_t<2,double> &sp_sig, array_t <2,double> &Xij){
         int no_steps_per_node=std::round(theta / integrate::Dt);
-        Xij.assign(2000, 1024, 0.0);
+        Xij.assign(sp_sig.size(0), 1024, 0.0);
         int time_steps=16;
         double time=0.0;
         std::ofstream file_proc;
@@ -631,94 +746,64 @@ namespace reservoir{
         }
 
 
-        double spoken_training(double &regression_factor){
+        // Spoken-digit training with an independent test set.
+        // Split (as split.sh / Sci. Rep. 11, 15587): for every digit, within each block of
+        // 'split_block' consecutive utterances of that digit (50 per speaker in FSDD), the first
+        // half goes to the training set and the second half to the test set.
+        // The ridge parameter is selected by k-fold CV on the training set only.
+        double spoken_training(double &regression_factor, int split_block){
 
-            mask_values();
-
-            // in this array we store the input signal from spectogram
             array_t<2, double> sp_sig;
             read_spectogram(sp_sig);
 
+            const int Nsamples = sp_sig.size(0);
             array_t<2,double> Xij;
-            array_t<2,double> Weights;
-            array_t<1,double> Y_digit;
-            array_t<2,double> Y_vec;
-
-
-            int Nsamples = sp_sig.size(0);
-
-            Y_digit.assign(Nsamples, 0.0);
-            Y_vec.assign(Nsamples, 10, 0.0);
-
-            for (int i = 0; i < Nsamples; i++){
-                Y_digit(i) = sp_sig(i,1024);
-                Y_vec(i, Y_digit(i)) = 1.0;
-            }
-
-            /*for (int i = 0; i < Nsamples; i++){
-              for (int j=0; j<10; j++){
-              std::cout <<Y_vec(i,j)<<"\t";
-              }
-              std::cout<<std::endl;
-              }*/
-
-            std::cout << "Nsamples = " << Nsamples << std::endl;
-            /* Xij.assign( 500, 1024*no_nodes + 1, 0.0);
-               for (int i = 0; i < Nsamples; i++){
-               Xij(i, 1024*no_nodes) = 1.0;
-               for ( int j = 0; j < 1024*no_nodes; j++){
-               Xij(i,j) = sp_sig(i,j);
-            //std::cerr << i << "  " << j << "  " << Xij(i,j) << std::endl;
-            }
-            //std::cerr << std::endl;
-            //std::cerr << std::endl;
-            }*/
-            //std::cout << "Calculating signal now......" << std::flush;
             get_signal_digit(sp_sig, Xij);
+            std::cout << " Reservoir states done" << std::endl;
 
-            std::cout << " Done" << std::endl;
-            std::cout << "Starting training now ....." << std::flush;
-
-            //Weights.assign(10, (sp_sig.size(1)-1)*no_nodes, 0.0);
-            linear_regression2( 10, Weights, Xij, Y_vec, regression_factor);
-
-            /*
-               Weights.assign( 10, Xij.size(1), 0.0);
-               for (int i=0; i<Weights.size(0);i++){
-               for (int j=0; j<Weights.size(1);j++){
-               Weights(i,j) = 0.1*(rng_dist(rng)*2.0 - 1.0);
-            //std::cout<<Weights(i,j)<<"\t";
-            }
-            //std::cout<<"\n";
-            } */
-
-            array_t <2,double> Pred_vec;
-
-            Pred_vec.assign(Nsamples, 10, 0.0);
-
-
-            linear_model_spoken(Pred_vec, Xij, Weights);
-
-            double err = 0.0;
-            err = MSE( Pred_vec, Y_vec);
-
-            std::cout << "Mean Squared Error = " << err << std::endl;
-
-            for (int i=0; i<Pred_vec.size(0);i++){
-                for (int j=0; j<Pred_vec.size(1);j++){
-                    std::cout << std::fixed << std::setprecision(4) << Pred_vec(i,j) << "  ";
-                }
-                std::cout<<"\n";
+            // features + bias column, one-hot targets
+            array_t<2,double> S, Y;
+            S.assign( Nsamples, Xij.size(1) + 1, 0.0);
+            Y.assign( Nsamples, 10, 0.0);
+            for (int i = 0; i < Nsamples; i++){
+                S(i,0) = 1.0;
+                for( int k = 0; k < Xij.size(1); k++) S(i,k+1) = Xij(i,k);
+                Y(i, int(sp_sig(i,1024))) = 1.0;
             }
 
-            //for (int i= 0; i < Weights.size(0); i++){
-            //       for(int j = 0; j<Weights.size(1); j++){
-            //   std::cout << i << "  " << j << "  " << Weights(i,j) << std::endl;
-            //}}
+            std::vector<int> itrain, itest;
+            std::vector<int> count(10, 0);
+            for (int i = 0; i < Nsamples; i++){
+                int d = int(sp_sig(i,1024));
+                if( (count[d] % split_block) < split_block/2) itrain.push_back(i); else itest.push_back(i);
+                count[d]++;
+            }
+            std::cout << "Training utterances = " << itrain.size() << ", test utterances = " << itest.size() << std::endl;
 
-            int Ncorrect = accuracy_spoken(Pred_vec, Y_vec);
-            std::cout<< "No of correct predictions:  " << Ncorrect << " out of " << Pred_vec.size(0) << std::endl;
-            return Ncorrect;
+            array_t<2,double> Str, Ytr, Ste, Yte, Weights, Ptr, Pte;
+            take_rows( Str, S, itrain); take_rows( Ytr, Y, itrain);
+            take_rows( Ste, S, itest);  take_rows( Yte, Y, itest);
+
+            double lambda = regression_factor;
+            if( cv_folds > 1)
+                lambda = select_lambda_cv( Str, Ytr, cv_folds, false, cv_lambda_min, cv_lambda_max, cv_lambda_steps, "cv_lambda_spoken.data");
+
+            std::cout << "Starting training now (lambda = " << lambda << ") ....." << std::endl;
+            linear_regression2( 10, Weights, Str, Ytr, lambda);
+
+            ridge_predict( Ptr, Str, Weights);
+            ridge_predict( Pte, Ste, Weights);
+            int Ntrain_ok = ridge_ncorrect( Ptr, Ytr);
+            int Ntest_ok  = ridge_ncorrect( Pte, Yte);
+            std::cout << "Training: " << Ntrain_ok << " correct out of " << itrain.size() << std::endl;
+            std::cout << "Test:     " << Ntest_ok  << " correct out of " << itest.size()  << std::endl;
+
+            std::ofstream res("spoken_result.data");
+            res << "#H0\tdH\ttheta\tlambda\tNtrain\tcorrect_train\tNtest\tcorrect_test\taccuracy_test" << std::endl;
+            res << Hc << "\t" << dH << "\t" << theta << "\t" << lambda << "\t" << itrain.size() << "\t" << Ntrain_ok << "\t"
+                << itest.size() << "\t" << Ntest_ok << "\t" << Ntest_ok/double(itest.size()) << std::endl;
+            res.close();
+            return Ntest_ok;
         }
 
         int run_spoken_recognition(){
@@ -735,13 +820,15 @@ namespace reservoir{
             tau = rc_inputs.get<double>("T");
             theta = tau/no_nodes;
             double regression_factor = rc_inputs.get<double>("lambda");
+            int split_block = rc_inputs.get<int>("split_block", 50);
+            read_cv_settings( rc_inputs);
 
             std::cout << "tau = " << tau << std::endl;
             std::cout << "theta = " << theta << std::endl;
             std::cout << "Number of nodes = " << no_nodes << std::endl;
             std::cout << "Regression factor, lambda = "<<regression_factor << std::endl;
 
-            spoken_training(regression_factor);
+            spoken_training(regression_factor, split_block);
             return 0;
         }
 
@@ -822,6 +909,55 @@ namespace reservoir{
         }
 
 
+
+
+        // Multi-wire RC on the sine/square task (program=RC_multi).
+        // Same input data and 50/50 split as run(); uses multi_dw_batch_training
+        // with a binary mask per wire and CV-selected ridge parameter.
+        int run_multi()
+        {
+            std::vector<double> input_x;
+            std::vector<double> input_y;
+
+            input_map_t rc_inputs;
+            rc_inputs.read_file("rc_input");
+            std::cout << "Stored values: " << std::endl;
+            rc_inputs.print();
+
+            Hc = rc_inputs.get<double>("H0");
+            dH = rc_inputs.get<double>("dH");
+            int seed = rc_inputs.get<int>("seed");
+            rng.seed(seed);
+            no_nodes = rc_inputs.get<int>("Nv");
+            tau = rc_inputs.get<double>("T");
+            theta = tau/no_nodes;
+            read_cv_settings( rc_inputs);
+
+            // the multi-wire integrator is set up in initialize() only for Nwires > 1;
+            // set it up here as well so that RC_multi also runs as a single-wire baseline
+            if( stor::Nwires == 1) integrate::multi_dw::setup( 1);
+            std::cout << "Number of wires = " << stor::Nwires << std::endl;
+            std::cout << "tau = " << tau << ", theta = " << theta << ", nodes per wire = " << no_nodes << std::endl;
+
+            std::string filename = rc_inputs.get<std::string>("file", "sine_square_init");
+            reservoir::get_input_data(filename, input_x, input_y);
+
+            std::vector<double> x_train, y_train, x_valid, y_valid;
+            for( int i = 0; i < input_x.size()/2; i++) {
+                x_train.push_back(input_x[i]);
+                y_train.push_back(input_y[i]);
+                x_valid.push_back(input_x[i + input_x.size()/2]);
+                y_valid.push_back(input_y[i + input_x.size()/2]);
+            }
+
+            double Ncorrect = multi_dw_batch_training( x_train, y_train, x_valid, y_valid);
+            std::ofstream res("rc_multi_result.data");
+            res << "#Nwires\tNv\tH0\tdH\tNcorrect_test\tNtest\taccuracy_test" << std::endl;
+            res << stor::Nwires << "\t" << no_nodes << "\t" << Hc << "\t" << dH << "\t" << Ncorrect << "\t"
+                << y_valid.size() << "\t" << Ncorrect/double(y_valid.size()) << std::endl;
+            res.close();
+            return 1;
+        }
 
         int run_field_sequence()
         {

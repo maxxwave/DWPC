@@ -389,9 +389,12 @@ The RC programs read a second file, \texttt{rc\_input}, with the same syntax.
 \key{Nv} & number of virtual nodes\\
 \key{Ns}, \key{Nd} & number of samples / data points (task dependent)\\
 \key{H0}, \key{dH} & field offset and input scaling (A/m)\\
-\key{lambda} & ridge regularisation $\alpha$ of the spoken-digit readout (the sine/square task uses $\alpha=0.001$)\\
+\key{lambda} & fixed ridge regularisation $\alpha$, used by \key{spoken_digit_recognition} and \key{RC_multi} only when \key{cv_folds}$\,=0$ (the single-wire \key{RC} task uses $\alpha=0.001$)\\
+\key{cv_folds} & number of folds of the cross-validation (CV) that selects $\alpha$ on the training set only (default 5; 0 disables CV). Used by \key{RC_multi} and \key{spoken_digit_recognition}\\
+\key{lambda_min}, \key{lambda_max}, \key{lambda_steps} & log-spaced grid of $\alpha$ for the CV (defaults $10^{-4}$, $10^{3}$, 15); the selected $\alpha$ minimises the mean squared error on the held-out folds\\
+\key{split_block} & spoken digits: in each block of \key{split_block} utterances of a digit (default 50, one speaker), the first half is used for training and the second half for testing\\
 \key{lr}, \key{la}, \key{Ne} & learning rate, momentum and epochs of a gradient-descent readout; read by \key{RC} but unused (the call is commented out)\\
-\key{seed} & seed of the $\pm1$ input mask (drawn but not applied in the spoken-digit task)\\
+\key{seed} & seed of the $\pm1$ input masks (drawn but not applied in the spoken-digit task)\\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -410,7 +413,8 @@ The RC programs read a second file, \texttt{rc\_input}, with the same syntax.
 \key{spin_current} & DW driven by a current whose sign alternates between runs & \texttt{output.data}\\
 \key{Potential} & prints $E(x)$ and $dE/dx$ & screen\\
 \key{RC} & sine/square classification (Section~\ref{sec:rcsine}) & screen, \texttt{Signal.out}, \texttt{Valid\_\allowbreak Signal.out}, \texttt{field\_\allowbreak map.data}\\
-\key{spoken_digit_recognition} & spoken digit recognition (Section~\ref{sec:rcspoken}) & screen, \texttt{Processed\_\allowbreak spoken\_\allowbreak signal.txt}\\
+\key{RC_multi} & sine/square classification with \key{Nwires} coupled wires, one $\pm1$ mask per wire, $\alpha$ selected by CV (Section~\ref{sec:rcsine}); \key{Nwires}$\,=1$ gives the single-wire baseline with the same protocol & screen, \texttt{Signal\_\allowbreak multi\_\allowbreak dw.out}, \texttt{accuracy\_\allowbreak valid.data}, \texttt{cv\_\allowbreak lambda\_\allowbreak multi\_\allowbreak dw.data}, \texttt{rc\_\allowbreak multi\_\allowbreak result.data}\\
+\key{spoken_digit_recognition} & spoken digit recognition with an independent test set (Section~\ref{sec:rcspoken}) & screen, \texttt{Processed\_\allowbreak spoken\_\allowbreak signal.txt}, \texttt{cv\_\allowbreak lambda\_\allowbreak spoken.data}, \texttt{spoken\_\allowbreak result.data}\\
 \key{RC_field_sequence}, \key{RC_transient} & reservoir response to field sequences, with the settings in \texttt{rc\_input} & \key{outfile}\\
 \key{multi_dw} & reservoir with several wires driven by an input current & \texttt{Current\_signal.txt}\\
 \bottomrule
@@ -611,6 +615,8 @@ using LAPACK \texttt{dgesv} (sine/square) or \texttt{dgelss} (spoken digits, sin
 \item Classify a sample as square when $\mathbf W\mathbf s_k>0.5$; report the number of correct samples in both sets.
 \end{enumerate}
 
+\paragraph{Several wires (\key{program=RC_multi}).} Implemented in \texttt{run\_\allowbreak multi}, \texttt{multi\_\allowbreak dw\_\allowbreak batch\_\allowbreak training} and \texttt{generate\_\allowbreak signal\_\allowbreak multi\_\allowbreak dw}. Each wire $j$ has its own mask $m_{ji}\in\{-1,+1\}$; during node $i$ the field amplitude of wire $j$ is $H_0 + dH\,(0.001+u_k)\,m_{ji}$, all wires are integrated together with \texttt{multi\_dw::runge\_kutta} (coupling and thermal noise as set in \texttt{input}), and the feature of node $i$ of wire $j$ is $x_j/(100~\mathrm{nm})$ at the end of the node, plus a bias. The data are split as above, $\alpha$ is selected by \key{cv_folds}-fold CV on the training set with consecutive blocks as folds, and the readout is then fitted on the whole training set. The test accuracy is written to \texttt{rc\_\allowbreak multi\_\allowbreak result.data}. With \key{Nwires}$\,=1$ the same program provides the single-wire reference.
+
 \paragraph{Running it.}
 \begin{lstlisting}
 # input:     program=RC   (plus the physical parameters)
@@ -645,10 +651,11 @@ DW reservoir, 100~K & 481 (75.2\%) & 430 (67.2\%)\\\bottomrule
 
 \paragraph{Algorithm.} Implemented in \texttt{run\_\allowbreak spoken\_\allowbreak recognition}, \texttt{spoken\_\allowbreak training} and \texttt{get\_\allowbreak signal\_\allowbreak digit}.
 \begin{enumerate}
-\item Read 2000 rows of 1025 numbers from \texttt{Signal\_in.data} in the run directory (the size is hard-coded).
+\item Read all rows of 1025 numbers from \texttt{Signal\_in.data} in the run directory (the number of utterances is taken from the file).
 \item For each utterance $i$, set $x=0$ and $t=0$ ($\phi$ is kept from the previous utterance). For each feature $k=1\dots1024$, set $V_0 = H_0 + dH\,u_{ik}$ (no mask), integrate for $\theta=T/N_v$ and store $X_{ik} = \big(\sum_j x_j^2\big)^{1/2}/16$. Each feature is one node; $N_v$ only sets $\theta$. The factor $1/16$ is left over from an earlier version that averaged 16 time steps, so $X$ scales as $\sqrt{\theta/\Delta t}$, and the effective strength of the regularisation changes with $\Delta t$.
-\item Encode the labels one-hot ($N_{\rm out}=10$), solve Eq.~\eqref{eq:ridge} with $\alpha=$ \key{lambda} and predict the digit with the largest output.
-\item Report the number of correct predictions on the same 2000 utterances. There is no held-out set in the C++ code.
+\item Add a bias feature and encode the labels one-hot ($N_{\rm out}=10$). Split the utterances: within each block of \key{split_block} utterances of a digit, the first half is the training set and the second half the test set (as \texttt{split.sh} and Ref.~\cite{ababei2021}).
+\item Select $\alpha$ by \key{cv_folds}-fold CV on the training set (utterance $i$ of the training set goes to fold $i \bmod$ \key{cv_folds}, so every fold contains all digits), or use \key{lambda} if \key{cv_folds}$\,=0$. Solve Eq.~\eqref{eq:ridge} on the whole training set and predict the digit with the largest output.
+\item Report the number of correct predictions on the training and on the test set (screen and \texttt{spoken\_\allowbreak result.data}). Because $X$ scales with $\sqrt{\theta/\Delta t}$ (step 2), selecting $\alpha$ by CV also removes the dependence of the effective regularisation on $\Delta t$.
 \end{enumerate}
 
 \paragraph{Running it.}

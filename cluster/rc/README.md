@@ -91,3 +91,19 @@ The random input (`analysis/make_random_input.py`) follows Vidamour et al., Nano
 200 sequences of 10 inputs sharing their last 3 (generalisation rank), 4050 inputs in total, so
 these runs take about 3 times longer than a sine/square run. Each run folder then also has
 `metrics.data` (MC, KR, GR, Deff) and `memory_curve.data`.
+
+## Nanowire separation (two working points)
+
+The results folder is named after the table, so each working point gets its own table name:
+
+    bash scan_separation.sh 2e12 3e12 && mv separation.txt sep_low.txt     # moderate current
+    bash scan_separation.sh 2e13 2e13 && mv separation.txt sep_high.txt    # beyond the chaotic stripe
+    nohup bash -c "bash run_local.sh sep_low.txt; bash run_local.sh sep_high.txt" > sep.log 2>&1 &
+    # when all runs are done:
+    bash collect_rc.sh sep_low
+    bash mean_separation.sh sep_low_results.tsv > sep_low_mean.txt
+    gnuplot -e "scan='sep_low'" plot_separation.gp       # sep_low_separation.pdf and .png
+    # the same with sep_high
+
+The figure shows the test accuracy vs separation, one curve per temperature; the point "off" is
+the same 4 wires without coupling.

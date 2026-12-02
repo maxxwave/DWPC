@@ -10,6 +10,11 @@ out  = "best_vs_current"
 c1 = "#257de0"      # 1 wire
 c4 = "#f47230"      # 4 wires
 
+if (system("test -s ".data." && echo yes") ne "yes") {
+  print data." not found: first run   bash best_vs_current.sh map_mean.txt > ".data
+  exit
+}
+
 sel(T, NW) = sprintf("< awk '$1 == %g && $2 == %g' %s", T, NW, data)
 
 do for [fmt in "pdf png"] {

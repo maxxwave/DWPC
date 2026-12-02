@@ -8,7 +8,7 @@
 #  1 T  2 Nwires  3 J0  4 dJ  5 cv_mean  6 cv_std  7 test_mean  8 test_std  9 nseeds  10 iJ0  11 idJ
 
 col  = 7            # quantity shown: 7 test accuracy, 5 cross-validation accuracy, 8 or 6 their std
-amin = 50           # colour scale (%) for the accuracies; 50 % = chance level for sine/square
+amin = 40           # colour scale (%); 42.5 % = constant output on the sine/square test set
 amax = 100
 step = 5            # width of one colour band (%)
 lab  = 85           # write the value in every cell at or above this accuracy (%); 101 = no values

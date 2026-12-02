@@ -4,6 +4,9 @@
 # Usage: gnuplot plot_best_vs_current.gp  ->  best_vs_current.pdf and best_vs_current.png
 # columns: 1 T  2 Nwires  3 Jmax  4 J0  5 dJ  6 cv_mean  7 test_mean  8 test_std
 # The values (%) are written next to the 300 K points.
+# Reference lines for the sine/square test set (computed from sine_square_init):
+#   42.5 %: constant output (the test half has 42.5 % / 57.5 % of the two classes)
+#   94.7 %: best possible accuracy from the current input alone, i.e. without memory
 
 data = "map_best_vs_current.txt"
 out  = "best_vs_current"
@@ -30,16 +33,19 @@ do for [fmt in "pdf png"] {
   set grid ytics lc rgb "#dddddd" lw 0.5
   set xlabel "largest current density J_0 + {/Symbol d}J (10^{12} A m^{-2})"
   set ylabel "best test accuracy (%)"
-  set key bottom right spacing 1.1 samplen 2.5
-  set arrow 1 from 0.4,50 to 40,50 nohead dt 2 lc rgb "#888888" lw 0.8
-  set label 1 "chance" at 0.45,52 font lfont tc rgb "#888888"
+  set key bottom right spacing 1.1 samplen 2.5 opaque
+  set arrow 1 from 0.4,42.5 to 40,42.5 nohead dt 2 lc rgb "#888888" lw 0.8
+  set label 1 "constant output (42.5 %)" at 0.45,39.5 font lfont tc rgb "#888888"
+  set arrow 2 from 0.4,94.7 to 40,94.7 nohead dt 2 lc rgb "#888888" lw 0.8
+  set label 2 "limit without memory (94.7 %)" at 4,96.6 font lfont tc rgb "#888888"
+  set style textbox opaque noborder margins 0.5,0.5
 
   plot sel(300, 1) using ($3/1e12):(100*$7):(100*$8) with yerrorlines lc rgb c1 pt 7 ps ps0 title "1 wire × 40 nodes, 300 K", \
        sel(300, 4) using ($3/1e12):(100*$7):(100*$8) with yerrorlines lc rgb c4 pt 5 ps ps0 title "4 wires × 10 nodes, 300 K", \
        sel(0, 1)   using ($3/1e12):(100*$7) with linespoints dt 2 lc rgb c1 pt 6 ps ps0 title "1 wire × 40 nodes, 0 K", \
        sel(0, 4)   using ($3/1e12):(100*$7) with linespoints dt 2 lc rgb c4 pt 4 ps ps0 title "4 wires × 10 nodes, 0 K", \
-       sel(300, 1) using ($3/1e12):(100*$7):(sprintf("%.0f", 100*$7)) with labels offset 0,0.9 font lfont tc rgb c1 notitle, \
-       sel(300, 4) using ($3/1e12):(100*$7):(sprintf("%.0f", 100*$7)) with labels offset 0,-0.9 font lfont tc rgb c4 notitle
+       sel(300, 1) using ($3/1e12):(100*$7):(sprintf("%.0f", 100*$7)) with labels boxed offset 0,0.9 font lfont tc rgb c1 notitle, \
+       sel(300, 4) using ($3/1e12):(100*$7):(sprintf("%.0f", 100*$7)) with labels boxed offset 0,-0.9 font lfont tc rgb c4 notitle
   unset output
 }
 print "written ".out.".pdf and ".out.".png"

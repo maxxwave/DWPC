@@ -25,5 +25,8 @@ MY=1.88e-17       # transverse moment of the DW in the dipolar coupling (A m^2):
 FREQ=500e6        # frequency of the AC drive (Hz)
 P_SPIN=0.7        # spin polarisation
 BETA=0.04         # non-adiabatic STT parameter
-DT=1e-13          # time step (s)
+DT=${DT:-5e-13}   # time step (s). Test of 2 Dec 2026, 4 wires x 4 nodes: at 0 K, 0.1-1 ps give identical
+                  # results in the regular regime (they differ only where the dynamics is chaotic);
+                  # at 300 K the mean accuracy over 5 seeds is the same for 0.1, 0.5 and 1 ps.
+                  # Override for one run with:  DT=1e-13 bash run_one.sh ...
 THETA=0.5e-9      # duration of one virtual node (s); the spatial scans (Nv = 1) use 2 ns, see make_table.sh

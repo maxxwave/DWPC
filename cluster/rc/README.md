@@ -77,3 +77,17 @@ again select on the test set and overestimate the accuracy.
    the CV accuracy under that limit:
        bash best_vs_current.sh map_mean.txt > map_best_vs_current.txt
        gnuplot plot_best_vs_current.gp          # best_vs_current.pdf and .png
+
+## Scan: number of wires N vs current (300 K)
+
+4 nodes per wire (one input sample = 2 ns = one period of the drive), N = 1-64 wires,
+J0 = 0-3e12, dJ = 1e12-1e13 A/m^2, 5 seeds: 1260 runs, about 2 h on the 64-core server
+with the default time step of 0.5 ps.
+
+    bash scan_N_current.sh                     # writes N_current.txt
+    nohup bash run_local.sh N_current.txt > N_current.log 2>&1 &
+    # when all runs are done (pgrep -c -x DWPC gives 0):
+    bash collect_rc.sh N_current
+    bash choose_point.sh N_current_results.tsv
+    bash best_vs_current.sh N_current_mean.txt > N_current_best_vs_current.txt
+    gnuplot plot_N_current.gp                  # N_current.pdf and .png

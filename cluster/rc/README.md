@@ -70,5 +70,10 @@ again select on the test set and overestimate the accuracy.
    highest mean `cv_accuracy` for each T and Nwires).
 4. `gnuplot plot_map.gp` draws the four accuracy maps (T = 0 and 300 K, 1 and 4 wires) into
    `map_accuracy.pdf` and `map_accuracy.png`; the circle marks the working point. The quantity shown
-   (test or CV accuracy, or their std) is set by `col` at the top of the script. It also works on a
-   scan that is still running: cells without results stay white.
+   (test or CV accuracy, or their std) is set by `col` at the top of the script. Cells at or above
+   `lab` (85 %) show their value; the red frame marks the working point. It also works on a scan
+   that is still running: cells without results stay white.
+5. Best accuracy vs the largest current density allowed (J0 + dJ <= Jmax), working point chosen by
+   the CV accuracy under that limit:
+       bash best_vs_current.sh map_mean.txt > map_best_vs_current.txt
+       gnuplot plot_best_vs_current.gp          # best_vs_current.pdf and .png

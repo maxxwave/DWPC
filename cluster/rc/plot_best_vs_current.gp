@@ -37,12 +37,12 @@ do for [fmt in "pdf png"] {
   set ylabel "best test accuracy (%)"
   set key bottom right spacing 1.1 samplen 2.5 opaque
   set arrow 1 from 0.4,42.5 to 70,42.5 nohead dt 2 lc rgb "#888888" lw 0.8
-  set label 1 "constant output (42.5 %)" at 0.45,39.5 font lfont tc rgb "#888888"
   set arrow 2 from 0.4,94.7 to 70,94.7 nohead dt 2 lc rgb "#888888" lw 0.8
-  set label 2 "limit without memory (94.7 %)" at 4,96.6 font lfont tc rgb "#888888"
   set style textbox opaque noborder margins 0.5,0.5
 
-  plot sel(300, 1) using ($3/1e12):(100*$7):(100*$8) with yerrorlines lc rgb c1 pt 7 ps ps0 title "1 wire × 40 nodes, 300 K", \
+  plot NaN with lines dt 2 lc rgb "#888888" lw 0.8 title "no memory (94.7 %)", \
+       NaN with lines dt 2 lc rgb "#888888" lw 0.8 title "constant (42.5 %)", \
+       sel(300, 1) using ($3/1e12):(100*$7):(100*$8) with yerrorlines lc rgb c1 pt 7 ps ps0 title "1 wire × 40 nodes, 300 K", \
        sel(300, 4) using ($3/1e12):(100*$7):(100*$8) with yerrorlines lc rgb c4 pt 5 ps ps0 title sprintf("4 wires × %d nodes, 300 K", nv4), \
        sel(0, 1)   using ($3/1e12):(100*$7) with linespoints dt 2 lc rgb c1 pt 6 ps ps0 title "1 wire × 40 nodes, 0 K", \
        sel(0, 4)   using ($3/1e12):(100*$7) with linespoints dt 2 lc rgb c4 pt 4 ps ps0 title sprintf("4 wires × %d nodes, 0 K", nv4), \

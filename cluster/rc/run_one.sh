@@ -10,6 +10,15 @@ source $HERE/physics.sh
 read NAME TASK NW NV TEMP SEP COUPLING J0 DJ SEED MASK THETA_RUN <<< "$(sed -n "${LINE}p" $TABLE)"
 [ -z "$MASK" ] && MASK=binary
 [ -z "$THETA_RUN" ] && THETA_RUN=$THETA
+
+# One input sample (NV nodes of THETA_RUN) must last a whole number of periods of the drive,
+# so that every sample starts at the same phase of the current. With 2.5 periods per sample
+# (4 wires x 10 nodes) consecutive samples are driven with opposite phases and the accuracy
+# at large currents drops to chance (test of 2 Dec 2026).
+PERIODS=$(awk -v n=$NV -v t=$THETA_RUN -v f=$FREQ 'BEGIN {printf "%.3f", n * t * f}')
+if [ "$(awk -v p=$PERIODS 'BEGIN {print (p == int(p)) ? "ok" : "no"}')" = "no" ]; then
+  echo "WARNING: $NAME: one sample lasts $PERIODS periods of the drive (not a whole number)" >&2
+fi
 RUN=$HOME/dwpc_rc/$(basename $TABLE .txt)/$NAME
 if [ -s $RUN/rc_multi_result.data ]; then exit 0; fi     # already done
 mkdir -p $RUN

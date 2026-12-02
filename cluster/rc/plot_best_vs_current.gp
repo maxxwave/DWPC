@@ -11,6 +11,7 @@
 if (!exists("scan")) scan = "map"   # another scan: gnuplot -e "scan='map_all'" plot_best_vs_current.gp
 data = scan."_best_vs_current.txt"
 out  = scan."_best_vs_current"
+if (!exists("nv4")) nv4 = 8   # nodes per wire of the 4-wire curves (first map: 10)
 c1 = "#257de0"      # 1 wire
 c4 = "#f47230"      # 4 wires
 
@@ -42,9 +43,9 @@ do for [fmt in "pdf png"] {
   set style textbox opaque noborder margins 0.5,0.5
 
   plot sel(300, 1) using ($3/1e12):(100*$7):(100*$8) with yerrorlines lc rgb c1 pt 7 ps ps0 title "1 wire × 40 nodes, 300 K", \
-       sel(300, 4) using ($3/1e12):(100*$7):(100*$8) with yerrorlines lc rgb c4 pt 5 ps ps0 title "4 wires × 10 nodes, 300 K", \
+       sel(300, 4) using ($3/1e12):(100*$7):(100*$8) with yerrorlines lc rgb c4 pt 5 ps ps0 title sprintf("4 wires × %d nodes, 300 K", nv4), \
        sel(0, 1)   using ($3/1e12):(100*$7) with linespoints dt 2 lc rgb c1 pt 6 ps ps0 title "1 wire × 40 nodes, 0 K", \
-       sel(0, 4)   using ($3/1e12):(100*$7) with linespoints dt 2 lc rgb c4 pt 4 ps ps0 title "4 wires × 10 nodes, 0 K", \
+       sel(0, 4)   using ($3/1e12):(100*$7) with linespoints dt 2 lc rgb c4 pt 4 ps ps0 title sprintf("4 wires × %d nodes, 0 K", nv4), \
        sel(300, 1) using ($3/1e12):(100*$7):(sprintf("%.0f", 100*$7)) with labels boxed offset 0,0.9 font lfont tc rgb c1 notitle, \
        sel(300, 4) using ($3/1e12):(100*$7):(sprintf("%.0f", 100*$7)) with labels boxed offset 0,-0.9 font lfont tc rgb c4 notitle
   unset output

@@ -9,7 +9,6 @@
 # d = 150 nm (Fig. 4 of that paper, values checked against the original fit); with these
 # values x* = +-52.8 nm and the barrier is 1.06e-18 J (255 kT at 300 K).
 #   d = 100 nm would be A2=-1.0667e-3, A4=4.0555e11 (x* = +-36.3 nm, 7.0e-19 J).
-# check_physics.sh refuses to start the scans unless PINNING_SOURCE=JMMM2026.
 PINNING_SOURCE=JMMM2026
 
 MS=470e3          # saturation magnetisation (A/m)
@@ -29,4 +28,4 @@ DT=${DT:-5e-13}   # time step (s). Test of 2 Dec 2026, 4 wires x 4 nodes: at 0 K
                   # results in the regular regime (they differ only where the dynamics is chaotic);
                   # at 300 K the mean accuracy over 5 seeds is the same for 0.1, 0.5 and 1 ps.
                   # Override for one run with:  DT=1e-13 bash run_one.sh ...
-THETA=0.5e-9      # duration of one virtual node (s); the spatial scans (Nv = 1) use 2 ns, see make_table.sh
+THETA=0.5e-9      # duration of one virtual node (s); Nv x THETA must be a whole number of periods (2 ns)

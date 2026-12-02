@@ -19,7 +19,8 @@ best = scan."_best.txt"
 out  = scan."_accuracy"
 
 Tlist  = "0 0 300 300"      # temperature (K) of panels a, b, c, d
-NWlist = "1 4 1 4"          # number of wires of panels a, b, c, d (N_v = 40 / Nwires)
+NWlist = "1 4 1 4"          # number of wires of panels a, b, c, d
+if (!exists("NVlist")) NVlist = "40 8 40 8"   # nodes per wire of panels a, b, c, d (first map: "40 10 40 10")
 
 # rows of one panel: lines of the file with the given T and Nwires
 sel(f, T, NW) = sprintf("< awk '$1 == %s && $2 == %s' %s", T, NW, f)
@@ -61,7 +62,7 @@ do for [fmt in "pdf png"] {
   do for [p=1:4] {
     T  = word(Tlist, p)
     NW = word(NWlist, p)
-    set title sprintf("(%s)  T = %s K,  %s wire%s × %d nodes", word("a b c d", p), T, NW, (NW eq "1" ? "" : "s"), 40/NW)
+    set title sprintf("(%s)  T = %s K,  %s wire%s × %s nodes", word("a b c d", p), T, NW, (NW eq "1" ? "" : "s"), word(NVlist, p))
     if (p > 2)        { set xlabel "J_0 (10^{12} A m^{-2})" }  else { unset xlabel }
     if (p % 2 == 1)   { set ylabel "{/Symbol d}J (10^{12} A m^{-2})" } else { unset ylabel }
     plot sel(mean, T, NW) using 10:11:(0.5):(0.5):(100*column(col)):xtic(sprintf("%g", $3/1e12)):ytic(sprintf("%g", $4/1e12)) \

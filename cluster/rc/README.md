@@ -1,113 +1,93 @@
 # Reservoir-computing scans (multi-wire, current input)
 
-All runs use `program=RC_multi` with `input_mode=current`: every wire receives its own
-AC spin-polarised current, j_i(t) = [J0 + dJ (0.001 + u) m_ik] sin(2 pi f t), with a binary
-mask m_ik = +-1 (or uniform in [-1,1], last column of the table, mask_type in rc_input),
-and the ridge parameter is chosen by 5-fold cross-validation on the
-training half. Physical parameters are in `physics.sh` (one place for all scans).
+Every run is one complete reservoir-computing experiment (`program=RC_multi`, `input_mode=current`):
+each wire receives its own AC spin-polarised current, j_i(t) = [J0 + dJ (0.001 + u) m_ik] sin(2 pi f t),
+with a mask m_ik (binary +-1 or uniform in [-1,1]); the DW positions at the end of each node are the
+features, and a ridge readout is trained on the first half of the input, with the ridge parameter
+chosen by 5-fold cross-validation on that half, and tested on the second half.
 
-1. Make a table of runs (one line per run):
+All physical parameters are in `physics.sh` (JMMM double-notch Ni wire, time step 0.5 ps).
+One input sample (Nv nodes x 0.5 ns) must last a whole number of periods of the 500 MHz drive
+(Nv a multiple of 4): otherwise consecutive samples are driven with opposite phases.
+`run_one.sh` prints a warning if this is not the case.
 
-       cd ~/DWPC/cluster/rc
-       bash make_table.sh map                      # (J0, dJ) maps, 1 and 4 wires, 0 and 300 K
-       J0=5e11 dJ=1e12 bash make_table.sh nwires   # accuracy vs number of wires
-       J0=5e11 dJ=1e12 bash make_table.sh separation   # accuracy vs nanowire separation and temperature
-       J0=5e11 dJ=1e12 bash make_table.sh memory   # memory capacity, kernel and generalisation rank
-       J0=5e11 dJ=1e12 bash make_table.sh spatial     # one wire = one neuron (Nv = 1), up to 1000 wires
-       J0=5e11 dJ=1e12 bash make_table.sh spatialmem  # the same, memory capacity, kernel and generalisation rank
+## Files
 
-   Run `map` first and choose the working point (J0, dJ) for the other scans from it.
+| file | what it does |
+|---|---|
+| `physics.sh` | physical parameters, used by every run |
+| `scan_*.sh` | write the table of one scan, one line per run |
+| `run_one.sh` | runs one line of a table (input files, DWPC, metrics) |
+| `run_local.sh` | runs a whole table on one machine, one run per core |
+| `rc_scan.sbatch` | the same on the Slurm cluster (one array task per run) |
+| `collect_rc.sh` | gathers the runs of a table into `<table>_results.tsv` |
+| `choose_point.sh` | means over seeds (`<table>_mean.txt`) and working points (`<table>_best.txt`) |
+| `best_vs_current.sh` | best accuracy for each limit of the current density |
+| `plot_map.gp`, `plot_best_vs_current.gp`, `plot_N_current.gp` | figures (pdf and png) |
 
-2. Run it, either on the 64-core server:
+## The three steps of every scan
 
-       bash run_local.sh map.txt                  # one run per core (NJOBS=40 for fewer)
+    cd ~/Multi_DW_RESERVOIR/DWPC/cluster/rc
+    bash scan_separation.sh 2e13 2e13                         # 1. table: separation.txt
+    nohup bash run_local.sh separation.txt > separation.log 2>&1 &   # 2. runs: ~/dwpc_rc/separation/
+    bash collect_rc.sh separation                             # 3. when pgrep -c -x DWPC gives 0
 
-   or on the Slurm cluster (after `bash cluster/deploy.sh`):
+Finished runs are skipped, so a table can be restarted at any time. On the Slurm cluster, step 2 is
+`N=$(wc -l < separation.txt); sbatch --array=1-$N cluster/rc/rc_scan.sbatch cluster/rc/separation.txt`
+(after `bash cluster/deploy.sh`), and step 3 starts with `SRC=dwpc_rc bash cluster/collect.sh`.
 
-       N=$(wc -l < map.txt); sbatch --array=1-$N cluster/rc/rc_scan.sbatch cluster/rc/map.txt
+## Scans
 
-   Runs already finished are skipped, so a table can be restarted at any time.
+| script | runs | what |
+|---|---|---|
+| `scan_map_high.sh` | 980 | extends the first map (1 wire x 40 nodes) to J0, dJ up to 3e13 |
+| `scan_map_4wires.sh` | 1690 | the same 13 x 13 map for 4 wires x 8 nodes |
+| `scan_N_current.sh` | 1260 | 1-64 wires x 4 nodes vs current, 300 K |
+| `scan_nwires.sh J0 DJ` | 560 | accuracy vs number of wires, coupled and uncoupled, 0-300 K |
+| `scan_separation.sh J0 DJ` | 595 | accuracy vs nanowire separation and temperature, 4 wires x 8 nodes |
+| `scan_memory.sh J0 DJ` | 380 | memory capacity, kernel and generalisation rank |
+| `scan_spatial.sh J0 DJ TASK` | 320 | one node per wire (2 ns), 8-1000 wires, TASK = sine or random |
 
-3. Collect (Slurm: first `SRC=dwpc_rc bash cluster/collect.sh`):
+The first map (`map`, done on 1-2 Dec 2026 with the old `make_table.sh`) had J0 = 0-1e13 and
+dJ = 5e11-2e13 A/m^2, 1 wire x 40 nodes and 4 wires x 10 nodes, 0 and 300 K, 5 seeds, time step 0.1 ps.
+Its 4-wire half (2.5 periods per sample) is replaced by `scan_map_4wires.sh`.
 
-       bash collect_rc.sh map        # -> map_results.tsv, one line per run
+## The complete map (map_v2)
 
-Each run folder `~/dwpc_rc/<table>/<run>/` keeps `input`, `rc_input`, `log`,
-`rc_multi_result.data`, `cv_lambda_multi_dw.data` and, for the memory scan, `metrics.data`
-(memory capacity, kernel rank, generalisation rank, effective dimension) and `memory_curve.data`.
-The random input (`analysis/make_random_input.py`) follows Vidamour et al., Nanotechnology 33, 485203
-(2022): 50 washout inputs, 200 i.i.d. sequences of 10 inputs (kernel rank and memory capacity) and
-200 sequences of 10 inputs sharing their last 3 (generalisation rank), 4050 inputs in total, so
-these runs take about 3 times longer than a sine/square run.
+1 wire x 40 nodes from `map` and `map_high`, 4 wires x 8 nodes from `map_4wires`:
 
-## Cost of the spatial scans
+    bash collect_rc.sh map_4wires
+    awk -F'\t' 'NR == 1 || $2 == 1' map_all_results.tsv > map_v2_results.tsv
+    tail -n +2 map_4wires_results.tsv >> map_v2_results.tsv
+    bash choose_point.sh map_v2_results.tsv
+    gnuplot -e "scan='map_v2'" plot_map.gp                               # map_v2_accuracy.pdf/png
+    bash best_vs_current.sh map_v2_mean.txt > map_v2_best_vs_current.txt
+    gnuplot -e "scan='map_v2'" plot_best_vs_current.gp                   # map_v2_best_vs_current.pdf/png
 
-The spatial scans use theta = 2 ns, one period of the 500 MHz drive, so that each input sees
-a whole cycle and is sampled at the same phase. The cost of a run grows with the number of
-wires: with Nv = 1, theta = 2 ns and Dt = 0.1 ps a run with 1000 wires takes about four hours
-on one core, and one with 8 wires a few minutes.
-Use NSEED=5 for a first pass (NSEED=5 J0=... dJ=... bash make_table.sh spatial).
+(`map_all_results.tsv` = `map` + `map_high`, see the commands of 2 Dec 2026:
+`head -1 map_high_results.tsv > map_all_results.tsv`, then `tail -n +2` of both files.)
+The maps show the test accuracy (col = 7 in plot_map.gp; 5 for the CV accuracy), with the value
+written in cells at or above 85 % and a red frame at the working point.
+
+## Number of wires vs current
+
+    bash collect_rc.sh N_current
+    bash choose_point.sh N_current_results.tsv
+    bash best_vs_current.sh N_current_mean.txt > N_current_best_vs_current.txt
+    gnuplot plot_N_current.gp                                            # N_current.pdf/png
 
 ## Choosing a working point without using the test set
 
 Each line of `<table>_results.tsv` holds the test accuracy and the cross-validation scores
-(`cv_mse`, `cv_accuracy`) of the selected ridge parameter, which use the training half only.
-Choose working points (J0, dJ, nanowire separation, ...) by `cv_accuracy`, averaged over seeds, and report the
-test accuracy at the chosen point; taking the maximum of the test accuracy over a map would
-again select on the test set and overestimate the accuracy.
+(`cv_mse`, `cv_accuracy`), which use the training half only. Working points are chosen by the mean
+`cv_accuracy` over seeds (`choose_point.sh`), and the test accuracy is reported at that point.
+Reference values of the sine/square test half: 42.5 % for a constant output, 94.7 % for the best
+rule that uses the current input only (no memory).
 
-## Step 2: the (J0, dJ) maps
+## Memory runs
 
-1. `physics.sh` holds the geometry, material and double-notch pinning of Ababei,
-   J. Magn. Magn. Mater. 655, 174399 (2026) (notch separation 150 nm). `check_physics.sh` stops
-   the step-2 script if `PINNING_SOURCE` is not `JMMM2026`. The DW starting positions are
-   computed from `A2` and `A4`.
-2. On the 64-core server: `bash ~/DWPC/cluster/rc/step2_sim.sh`
-   (map at 0 K and 300 K, 1 and 4 wires, J0 = 0-1e13 A/m^2, dJ = 5e11-2e13 A/m^2, 5 seeds: 2400 runs,
-   about 2-3 min each, so about 2 h with one run per core on 64 cores).
-3. When the runs are done: `bash collect_rc.sh map`, then `bash choose_point.sh map_results.tsv`.
-   It writes `map_mean.txt` (mean and std over seeds) and `map_best.txt` (the (J0, dJ) with the
-   highest mean `cv_accuracy` for each T and Nwires).
-4. `gnuplot plot_map.gp` draws the four accuracy maps (T = 0 and 300 K, 1 and 4 wires) into
-   `map_accuracy.pdf` and `map_accuracy.png`; the circle marks the working point. The quantity shown
-   (test or CV accuracy, or their std) is set by `col` at the top of the script. Cells at or above
-   `lab` (85 %) show their value; the red frame marks the working point. It also works on a scan
-   that is still running: cells without results stay white.
-5. Best accuracy vs the largest current density allowed (J0 + dJ <= Jmax), working point chosen by
-   the CV accuracy under that limit:
-       bash best_vs_current.sh map_mean.txt > map_best_vs_current.txt
-       gnuplot plot_best_vs_current.gp          # best_vs_current.pdf and .png
-
-## Scan: number of wires N vs current (300 K)
-
-4 nodes per wire (one input sample = 2 ns = one period of the drive), N = 1-64 wires,
-J0 = 0-3e12, dJ = 1e12-1e13 A/m^2, 5 seeds: 1260 runs, about 2 h on the 64-core server
-with the default time step of 0.5 ps.
-
-    bash scan_N_current.sh                     # writes N_current.txt
-    nohup bash run_local.sh N_current.txt > N_current.log 2>&1 &
-    # when all runs are done (pgrep -c -x DWPC gives 0):
-    bash collect_rc.sh N_current
-    bash choose_point.sh N_current_results.tsv
-    bash best_vs_current.sh N_current_mean.txt > N_current_best_vs_current.txt
-    gnuplot plot_N_current.gp                  # N_current.pdf and .png
-
-## Scan: extension of the map to large currents (map_high)
-
-Completes the first map to a 13 x 13 grid (J0 up to 3e13, dJ up to 3e13 A/m^2), to see where the
-chaotic stripe ends: 980 runs, about 45 min on the 64-core server with the 0.5 ps time step.
-
-    bash scan_map_high.sh                      # writes map_high.txt
-    nohup bash run_local.sh map_high.txt > map_high.log 2>&1 &
-    # when all runs are done, join both maps into map_all:
-    bash collect_rc.sh map_high
-    head -1 map_high_results.tsv > map_all_results.tsv
-    tail -n +2 map_results.tsv >> map_all_results.tsv
-    tail -n +2 map_high_results.tsv >> map_all_results.tsv
-    bash choose_point.sh map_all_results.tsv
-    gnuplot -e "scan='map_all'" plot_map.gp                    # map_all_accuracy.pdf and .png
-    bash best_vs_current.sh map_all_mean.txt > map_all_best_vs_current.txt
-    gnuplot -e "scan='map_all'" plot_best_vs_current.gp        # map_all_best_vs_current.pdf and .png
-
-The first map was run with a 0.1 ps time step and the extension with 0.5 ps; the time-step test
-(physics.sh) shows that both give the same accuracies.
+The random input (`analysis/make_random_input.py`) follows Vidamour et al., Nanotechnology 33, 485203
+(2022): 50 washout inputs, 200 i.i.d. sequences of 10 inputs (kernel rank and memory capacity) and
+200 sequences of 10 inputs sharing their last 3 (generalisation rank), 4050 inputs in total, so
+these runs take about 3 times longer than a sine/square run. Each run folder then also has
+`metrics.data` (MC, KR, GR, Deff) and `memory_curve.data`.

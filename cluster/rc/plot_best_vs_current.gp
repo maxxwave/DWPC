@@ -8,13 +8,14 @@
 #   42.5 %: constant output (the test half has 42.5 % / 57.5 % of the two classes)
 #   94.7 %: best possible accuracy from the current input alone, i.e. without memory
 
-data = "map_best_vs_current.txt"
-out  = "best_vs_current"
+if (!exists("scan")) scan = "map"   # another scan: gnuplot -e "scan='map_all'" plot_best_vs_current.gp
+data = scan."_best_vs_current.txt"
+out  = scan."_best_vs_current"
 c1 = "#257de0"      # 1 wire
 c4 = "#f47230"      # 4 wires
 
 if (system("test -s ".data." && echo yes") ne "yes") {
-  print data." not found: first run   bash best_vs_current.sh map_mean.txt > ".data
+  print data." not found: first run   bash best_vs_current.sh ".scan."_mean.txt > ".data
   exit
 }
 
@@ -25,18 +26,18 @@ do for [fmt in "pdf png"] {
   if (fmt eq "png") { set terminal pngcairo size 1011,840 font "Helvetica,24" lw 3; lfont = ",19"; ps0 = 1.8 }
   set output out.".".fmt
   set logscale x
-  set xrange [0.4:40]
+  set xrange [0.4:70]
   set yrange [30:105]      # room below the chance line for the key
-  set xtics ("0.5" 0.5, "1" 1, "2" 2, "5" 5, "10" 10, "20" 20, "30" 30) out nomirror
+  set xtics ("0.5" 0.5, "1" 1, "2" 2, "5" 5, "10" 10, "20" 20, "50" 50) out nomirror
   set ytics 10 out nomirror
   set mytics 2
   set grid ytics lc rgb "#dddddd" lw 0.5
   set xlabel "largest current density J_0 + {/Symbol d}J (10^{12} A m^{-2})"
   set ylabel "best test accuracy (%)"
   set key bottom right spacing 1.1 samplen 2.5 opaque
-  set arrow 1 from 0.4,42.5 to 40,42.5 nohead dt 2 lc rgb "#888888" lw 0.8
+  set arrow 1 from 0.4,42.5 to 70,42.5 nohead dt 2 lc rgb "#888888" lw 0.8
   set label 1 "constant output (42.5 %)" at 0.45,39.5 font lfont tc rgb "#888888"
-  set arrow 2 from 0.4,94.7 to 40,94.7 nohead dt 2 lc rgb "#888888" lw 0.8
+  set arrow 2 from 0.4,94.7 to 70,94.7 nohead dt 2 lc rgb "#888888" lw 0.8
   set label 2 "limit without memory (94.7 %)" at 4,96.6 font lfont tc rgb "#888888"
   set style textbox opaque noborder margins 0.5,0.5
 

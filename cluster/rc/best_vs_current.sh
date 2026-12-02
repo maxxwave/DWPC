@@ -5,7 +5,7 @@
 # its mean and std test accuracy are reported. Ties: the smallest J0, then the smallest dJ.
 # Usage: bash best_vs_current.sh map_mean.txt > map_best_vs_current.txt
 IN=$1
-JMAX="0.5e12 1e12 1.5e12 2e12 3e12 4e12 5e12 7e12 1e13 1.5e13 2e13 3e13"
+JMAX="0.5e12 1e12 1.5e12 2e12 3e12 4e12 5e12 7e12 1e13 1.5e13 2e13 3e13 4e13 6e13"
 echo "# T Nwires Jmax J0 dJ cv_mean test_mean test_std"
 for T in $(grep -v "#" $IN | awk '{print $1}' | sort -g -u); do
 for NW in $(grep -v "#" $IN | awk '{print $2}' | sort -n -u); do

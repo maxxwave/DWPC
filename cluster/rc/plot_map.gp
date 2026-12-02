@@ -1,5 +1,6 @@
 # Accuracy maps of the (J0, dJ) scan, four panels: T = 0 and 300 K, 1 and 4 wires.
 # Input: map_mean.txt and map_best.txt, written by   bash choose_point.sh map_results.tsv
+# (for another scan, e.g. map_all:   gnuplot -e "scan='map_all'" plot_map.gp)
 # Usage: gnuplot plot_map.gp     ->  map_accuracy.pdf (for the manuscript) and map_accuracy.png
 # Works while the scan is still running: cells without results stay white.
 # Cells at or above 'lab' show their value (%); the red frame marks the working point.
@@ -12,9 +13,10 @@ amin = 40           # colour scale (%); 42.5 % = constant output on the sine/squ
 amax = 100
 step = 5            # width of one colour band (%)
 lab  = 85           # write the value in every cell at or above this accuracy (%); 101 = no values
-mean = "map_mean.txt"
-best = "map_best.txt"
-out  = "map_accuracy"
+if (!exists("scan")) scan = "map"   # files of another scan: gnuplot -e "scan='map_all'" plot_map.gp
+mean = scan."_mean.txt"
+best = scan."_best.txt"
+out  = scan."_accuracy"
 
 Tlist  = "0 0 300 300"      # temperature (K) of panels a, b, c, d
 NWlist = "1 4 1 4"          # number of wires of panels a, b, c, d (N_v = 40 / Nwires)

@@ -91,3 +91,23 @@ with the default time step of 0.5 ps.
     bash choose_point.sh N_current_results.tsv
     bash best_vs_current.sh N_current_mean.txt > N_current_best_vs_current.txt
     gnuplot plot_N_current.gp                  # N_current.pdf and .png
+
+## Scan: extension of the map to large currents (map_high)
+
+Completes the first map to a 13 x 13 grid (J0 up to 3e13, dJ up to 3e13 A/m^2), to see where the
+chaotic stripe ends: 980 runs, about 45 min on the 64-core server with the 0.5 ps time step.
+
+    bash scan_map_high.sh                      # writes map_high.txt
+    nohup bash run_local.sh map_high.txt > map_high.log 2>&1 &
+    # when all runs are done, join both maps into map_all:
+    bash collect_rc.sh map_high
+    head -1 map_high_results.tsv > map_all_results.tsv
+    tail -n +2 map_results.tsv >> map_all_results.tsv
+    tail -n +2 map_high_results.tsv >> map_all_results.tsv
+    bash choose_point.sh map_all_results.tsv
+    gnuplot -e "scan='map_all'" plot_map.gp                    # map_all_accuracy.pdf and .png
+    bash best_vs_current.sh map_all_mean.txt > map_all_best_vs_current.txt
+    gnuplot -e "scan='map_all'" plot_best_vs_current.gp        # map_all_best_vs_current.pdf and .png
+
+The first map was run with a 0.1 ps time step and the extension with 0.5 ps; the time-step test
+(physics.sh) shows that both give the same accuracies.

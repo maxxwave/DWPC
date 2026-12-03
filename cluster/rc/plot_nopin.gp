@@ -95,25 +95,23 @@ do for [fmt in "pdf png"] {
   set logscale x
   set xrange [7:1500]
   set xtics ("10" 10, "20" 20, "50" 50, "100" 100, "200" 200, "500" 500, "off" xoff)
-  set yrange [50:117]
+  set yrange [48:124]
   set ytics 50,10,100
   set xlabel "nanowire separation g (nm)" offset 0,0
   set ylabel "test accuracy (%)"
-  set key at graph 0.5, graph 0.985 center top horizontal maxcols 2 samplen 2 width 1 font lfont
-  set arrow 1 from 7,94.7 to 1500,94.7 nohead dt 2 lc rgb "#888888" lw 0.8
-  set arrow 2 from 7,57.5 to 1500,57.5 nohead dt 2 lc rgb "#888888" lw 0.8
+  set key at graph 0.5, graph 0.985 center top vertical maxrows 3 samplen 2 width 1 font lfont
   set arrow 3 from 750, graph 0 to 750, graph 0.8 nohead lc rgb "#bbbbbb" lw 0.5
   set label 1 "(c)" at graph 0, graph 1.03
-  set label 2 "no memory (94.7 %)" at 9,92.5 font lfont tc rgb "#888888"
-  set label 3 "majority class (57.5 %)" at 9,55.3 font lfont tc rgb "#888888"
   plot sel(pinned, 0, 1)   using 2:(100*$4):(100*$5) with yerrorlines dt 2 pt 6 ps ps0 lc rgb cpin   title "with pinning, 0 K", \
        sel(pinned, 300, 1) using 2:(100*$4):(100*$5) with yerrorlines dt 1 pt 7 ps ps0 lc rgb cpin   title "with pinning, 300 K", \
+       94.7 with lines dt 2 lc rgb "#888888" lw 0.8 title "no memory (94.7 %)", \
        sel(nopin, 0, 1)    using 2:(100*$4):(100*$5) with yerrorlines dt 2 pt 4 ps ps0 lc rgb cnopin title "without pinning, 0 K", \
        sel(nopin, 300, 1)  using 2:(100*$4):(100*$5) with yerrorlines dt 1 pt 5 ps ps0 lc rgb cnopin title "without pinning, 300 K", \
-       sel(pinned, 0, 0)   using (xoff):(100*$4):(100*$5) with yerrorbars pt 6 ps ps0 lc rgb cpin   notitle, \
-       sel(pinned, 300, 0) using (xoff):(100*$4):(100*$5) with yerrorbars pt 7 ps ps0 lc rgb cpin   notitle, \
-       sel(nopin, 0, 0)    using (xoff):(100*$4):(100*$5) with yerrorbars pt 4 ps ps0 lc rgb cnopin notitle, \
-       sel(nopin, 300, 0)  using (xoff):(100*$4):(100*$5) with yerrorbars pt 5 ps ps0 lc rgb cnopin notitle
+       57.5 with lines dt 3 lc rgb "#888888" lw 0.8 title "majority class (57.5 %)", \
+       sel(pinned, 0, 0)   using (xoff/1.1):(100*$4):(100*$5) with yerrorbars pt 6 ps ps0 lc rgb cpin   notitle, \
+       sel(pinned, 300, 0) using (xoff/1.1):(100*$4):(100*$5) with yerrorbars pt 7 ps ps0 lc rgb cpin   notitle, \
+       sel(nopin, 0, 0)    using (xoff*1.1):(100*$4):(100*$5) with yerrorbars pt 4 ps ps0 lc rgb cnopin notitle, \
+       sel(nopin, 300, 0)  using (xoff*1.1):(100*$4):(100*$5) with yerrorbars pt 5 ps ps0 lc rgb cnopin notitle
   unset arrow
   unset label
   unset logscale x

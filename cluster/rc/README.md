@@ -26,6 +26,7 @@ One input sample (Nv nodes x 0.5 ns) must last a whole number of periods of the 
 | `best_vs_current.sh` | best accuracy for each limit of the current density |
 | `plot_map.gp`, `plot_best_vs_current.gp`, `plot_N_current.gp`, `plot_separation.gp`, `plot_nopin.gp` | figures (pdf and png) |
 | `plot_fig3.gp` | Fig. 3 of the article: best accuracy vs current, accuracy vs separation, effect of the coupling |
+| `plot_fig4.gp` | Fig. 4 of the article: accuracy vs number of wires (N48, V12), memory capacity vs separation and vs number of wires |
 
 ## The three steps of every scan
 
@@ -138,6 +139,8 @@ sep_T300_g50_s1 with and without pinning (another run: gnuplot -e "T=0; g=20; se
     # when a table is done, e.g. nwires:
     bash collect_rc.sh nwires
     bash mean_rc.sh nwires_results.tsv > nwires_mean.txt
+
+Fig. 4 of the article (needs nwires_mean.txt and memory_mean.txt): `gnuplot plot_fig4.gp` -> fig4.pdf/png.
 
 `<table>_mean.txt` has one line per series (start of the run name: N48, V12, mem, memw, sp), T, Nwires,
 Nv, separation, coupling and mask, with the mean and standard deviation over seeds of the test accuracy

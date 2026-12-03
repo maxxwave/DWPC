@@ -23,7 +23,7 @@ One input sample (Nv nodes x 0.5 ns) must last a whole number of periods of the 
 | `collect_rc.sh` | gathers the runs of a table into `<table>_results.tsv` |
 | `choose_point.sh` | means over seeds (`<table>_mean.txt`) and working points (`<table>_best.txt`) |
 | `best_vs_current.sh` | best accuracy for each limit of the current density |
-| `plot_map.gp`, `plot_best_vs_current.gp`, `plot_N_current.gp` | figures (pdf and png) |
+| `plot_map.gp`, `plot_best_vs_current.gp`, `plot_N_current.gp`, `plot_separation.gp`, `plot_nopin.gp` | figures (pdf and png) |
 
 ## The three steps of every scan
 
@@ -47,6 +47,7 @@ Finished runs are skipped, so a table can be restarted at any time. On the Slurm
 | `scan_separation.sh J0 DJ` | 595 | accuracy vs nanowire separation and temperature, 4 wires x 8 nodes |
 | `scan_memory.sh J0 DJ` | 380 | memory capacity, kernel and generalisation rank |
 | `scan_spatial.sh J0 DJ TASK` | 320 | one node per wire (2 ns), 8-1000 wires, TASK = sine or random |
+| `scan_nopin.sh J0 DJ` | 70 | separation scan without pinning (A2 = A4 = 0), 0 and 300 K |
 
 The first map (`map`, done on 1-2 Dec 2026 with the old `make_table.sh`) had J0 = 0-1e13 and
 dJ = 5e11-2e13 A/m^2, 1 wire x 40 nodes and 4 wires x 10 nodes, 0 and 300 K, 5 seeds, time step 0.1 ps.
@@ -107,3 +108,20 @@ The results folder is named after the table, so each working point gets its own 
 
 The figure shows the test accuracy vs separation, one curve per temperature; the point "off" is
 the same 4 wires without coupling.
+
+## Without pinning (supplementary material)
+
+The separation scan at the working point of sep_low, with A2 = A4 = 0 (column 13 of the table,
+PINNING = off) and the same starting positions, seeds and run names as sep_low; 0 K and 300 K,
+70 runs (a few minutes on 64 cores):
+
+    bash scan_nopin.sh 2e12 3e12                          # nopin.txt
+    nohup bash run_local.sh nopin.txt > nopin.log 2>&1 &
+    # when all runs are done (sep_low_mean.txt must also be in this folder):
+    bash collect_rc.sh nopin
+    bash mean_separation.sh nopin_results.tsv > nopin_mean.txt
+    gnuplot plot_nopin.gp                                 # nopin_supp.pdf and .png
+
+(a) and (b): DW positions of the 4 wires vs time, training then test, for the run
+sep_T300_g50_s1 with and without pinning (another run: gnuplot -e "T=0; g=20; seed=2" plot_nopin.gp);
+(c): test accuracy vs separation with and without pinning, at 0 K and 300 K.

@@ -1,15 +1,18 @@
 #!/bin/bash
 # Runs line number $1 of the table $2 (e.g. bash run_one.sh 17 separation.txt).
 # Results go to ~/dwpc_rc/<table name>/<run name>/
+# Columns of a table line: NAME TASK NW NV TEMP SEP COUPLING J0 DJ SEED [MASK] [THETA] [PINNING]
+# (the last three are optional: binary, THETA of physics.sh, on)
 LINE=$1
 TABLE=$2
 HERE=$(cd $(dirname $0) && pwd)
 DWPC_DIR=$(cd $HERE/../.. && pwd)
 source $HERE/physics.sh
 
-read NAME TASK NW NV TEMP SEP COUPLING J0 DJ SEED MASK THETA_RUN <<< "$(sed -n "${LINE}p" $TABLE)"
+read NAME TASK NW NV TEMP SEP COUPLING J0 DJ SEED MASK THETA_RUN PINNING <<< "$(sed -n "${LINE}p" $TABLE)"
 [ -z "$MASK" ] && MASK=binary
 [ -z "$THETA_RUN" ] && THETA_RUN=$THETA
+[ -z "$PINNING" ] && PINNING=on
 
 # One input sample (NV nodes of THETA_RUN) must last a whole number of periods of the drive,
 # so that every sample starts at the same phase of the current. With 2.5 periods per sample
@@ -26,6 +29,8 @@ cd $RUN
 
 # DW starting positions: alternately in the right and left well, x0 = sqrt(-A2/(2 A4))
 X0=$(awk -v a2=$A2 -v a4=$A4 'BEGIN {printf "%.4e", sqrt(-a2 / (2 * a4))}')
+# PINNING=off: no pinning potential (A2 = A4 = 0), same starting positions (scan_nopin.sh)
+if [ "$PINNING" = "off" ]; then A2=0; A4=0; fi
 cat > input <<EOT
 Ms=$MS
 L=$L

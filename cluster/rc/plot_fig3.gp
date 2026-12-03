@@ -67,16 +67,18 @@ do for [fmt in "pdf png"] {
   if (fmt eq "pdf") { set terminal pdfcairo size W*1in, H*1in font "Helvetica,8" lw 1; fs = 1 }
   if (fmt eq "png") { set terminal pngcairo size 4200, 2970 font "Helvetica,48" lw 6; fs = 6 }   # 600 dpi
   F(s) = sprintf(",%g", s * fs)
-  f55 = F(5.5)      # fonts used inside plot commands
+  f55 = F(5.5)      # fonts (older gnuplot takes only a string or a variable after "font")
   f6  = F(6)
+  f65 = F(6.5)
   f7  = F(7)
+  f8  = F(8)
   set output out.".".fmt
   set multiplot
 
   # ---------------- (a)-(d): maps ----------------
   set xrange [0.5:nx + 0.5]
   set yrange [0.5:ny + 0.5]
-  set tics out nomirror scale 0.4 font F(6)
+  set tics out nomirror scale 0.4 font f6
   unset key
   set style textbox opaque noborder margins 0.3,0.3
   do for [p = 1:4] {
@@ -90,19 +92,19 @@ do for [fmt in "pdf png"] {
     set tmargin at screen Y(myb(p) + mh)
     if (p == 1) {
       set colorbox horizontal user origin screen X(1.70), screen Y(4.74) size screen X(2.45), screen Y(0.08)
-      set cbtics 10 scale 0.4 font F(7)
-      set label 9 "test accuracy (%)" at screen X(1.60), screen Y(4.78) right font F(8)
+      set cbtics 10 scale 0.4 font f7
+      set label 9 "test accuracy (%)" at screen X(1.60), screen Y(4.78) right font f8
     } else {
       unset colorbox
       unset label 9
     }
-    if (bottom) { eval "set xtics (".xt.")"; set xlabel "J_0 (10^{12} A m^{-2})" font F(8) offset 0,0.4 } \
+    if (bottom) { eval "set xtics (".xt.")"; set xlabel "J_0 (10^{12} A m^{-2})" font f8 offset 0,0.4 } \
     else        { set xtics 1,1,nx; set format x ""; unset xlabel }
-    if (left)   { eval "set ytics (".yt.")"; set ylabel "{/Symbol d}J (10^{12} A m^{-2})" font F(8) offset 1.2,0 } \
+    if (left)   { eval "set ytics (".yt.")"; set ylabel "{/Symbol d}J (10^{12} A m^{-2})" font f8 offset 1.2,0 } \
     else        { set ytics 1,1,ny; set format y ""; unset ylabel }
     if (NW eq "4") { set object 5 rect center wpi, wpj size 0.92, 0.92 front fs empty border lc rgb "white" lw 2 } else { unset object 5 }
     set label 1 sprintf("(%s)  %s K,  %s wire%s × %s nodes", word("a b c d", p), T, NW, (NW eq "1" ? "" : "s"), word(NVlist, p)) \
-        at graph 0, graph 1.05 left font F(8)
+        at graph 0, graph 1.05 left font f8
     plot sel(mean, T, NW) using 10:11:(0.5):(0.5):(100*$7) with boxxyerror fs solid 1.0 noborder lc palette, \
          sel(mean, T, NW) using 10:11:(100*$7 >= lab ? sprintf("%.0f", 100*$7) : "") with labels font f55 tc rgb "black", \
          sel(best, T, NW) using 10:11:(0.46):(0.46) with boxxyerror fs empty lw 2 lc rgb "#d62728"
@@ -122,20 +124,20 @@ do for [fmt in "pdf png"] {
   set logscale x
   set xrange [0.4:70]
   set yrange [30:105]
-  set xtics ("0.5" 0.5, "1" 1, "2" 2, "5" 5, "10" 10, "20" 20, "50" 50) out nomirror scale 0.5 font F(7)
-  set ytics 10 out nomirror scale 0.5 font F(7)
+  set xtics ("0.5" 0.5, "1" 1, "2" 2, "5" 5, "10" 10, "20" 20, "50" 50) out nomirror scale 0.5 font f7
+  set ytics 10 out nomirror scale 0.5 font f7
   set format x "%g"
   set format y "%g"
   set mytics 2
   set grid ytics lc rgb "#dddddd" lw 0.5
-  set xlabel "largest J_0 + {/Symbol d}J (10^{12} A m^{-2})" font F(8) offset 0,0.3
-  set ylabel "best test accuracy (%)" font F(8) offset 1.0,0
+  set xlabel "largest J_0 + {/Symbol d}J (10^{12} A m^{-2})" font f8 offset 0,0.3
+  set ylabel "best test accuracy (%)" font f8 offset 1.0,0
   set key at screen X(6.92), screen Y(4.88) right top vertical Left reverse samplen 2.2 spacing 1.0 font f7 width -2
-  set label 1 "(e)" at graph 0, graph 1.03 left font F(8)
+  set label 1 "(e)" at graph 0, graph 1.03 left font f8
   set arrow 1 from 0.4, 94.7 to 70, 94.7 nohead dt 2 lc rgb cref lw 0.8
   set arrow 2 from 0.4, 42.5 to 70, 42.5 nohead dt 4 lc rgb cref lw 0.8
   set arrow 3 from 5, graph 0 to 5, graph 1 nohead dt 3 lc rgb cref lw 0.8
-  set label 2 "working point" at 5.6, 33 left rotate by 90 font F(6.5) tc rgb "#555555" boxed
+  set label 2 "working point" at 5.6, 33 left rotate by 90 font f65 tc rgb "#555555" boxed
   ps0 = 0.45 * fs
   plot sel(cur, "0", "4")   using ($3/1e12):(100*$7)          with linespoints dt 1 pt 5 ps ps0 lc rgb cT0   title "4 wires × 8 nodes, 0 K", \
        sel(cur, "300", "4") using ($3/1e12):(100*$7):(100*$8) with yerrorlines dt 1 pt 5 ps ps0 lc rgb cT300 title "4 wires × 8 nodes, 300 K", \

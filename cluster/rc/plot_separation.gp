@@ -29,7 +29,7 @@ bars(i) = (i == 1 || i == nT)                   # error bars in (a) only for the
 set encoding utf8
 do for [fmt in "pdf png"] {
   if (fmt eq "pdf") { set terminal pdfcairo size 3.37in,5.2in font "Helvetica,8" lw 1; lfont = ",6.5"; ps0 = 0.5 }
-  if (fmt eq "png") { set terminal pngcairo size 1011,1560 font "Helvetica,24" lw 3; lfont = ",19"; ps0 = 1.5 }
+  if (fmt eq "png") { set terminal pngcairo size 2022,3120 font "Helvetica,48" lw 6; lfont = ",38"; ps0 = 3.0 }   # 600 dpi
   set output out.".".fmt
   set multiplot layout 2,1 margins 0.14,0.97,0.08,0.90 spacing 0,0.08
   set logscale x

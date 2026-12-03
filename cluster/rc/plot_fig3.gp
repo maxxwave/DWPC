@@ -65,7 +65,7 @@ set cbrange [40:100]
 
 do for [fmt in "pdf png"] {
   if (fmt eq "pdf") { set terminal pdfcairo size W*1in, H*1in font "Helvetica,8" lw 1; fs = 1 }
-  if (fmt eq "png") { set terminal pngcairo size 2100, 1485 font "Helvetica,24" lw 3; fs = 3 }
+  if (fmt eq "png") { set terminal pngcairo size 4200, 2970 font "Helvetica,48" lw 6; fs = 6 }   # 600 dpi
   F(s) = sprintf(",%g", s * fs)
   f55 = F(5.5)      # fonts used inside plot commands
   f6  = F(6)

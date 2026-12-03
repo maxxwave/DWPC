@@ -23,7 +23,9 @@ if [ "$(awk -v p=$PERIODS 'BEGIN {print (p == int(p)) ? "ok" : "no"}')" = "no" ]
   echo "WARNING: $NAME: one sample lasts $PERIODS periods of the drive (not a whole number)" >&2
 fi
 RUN=$HOME/dwpc_rc/$(basename $TABLE .txt)/$NAME
-if [ -s $RUN/rc_multi_result.data ]; then exit 0; fi     # already done
+if [ -s $RUN/rc_multi_result.data ]; then                 # already done
+  if [ "$TASK" != "random" ] || [ -s $RUN/metrics.data ]; then exit 0; fi
+fi
 mkdir -p $RUN
 cd $RUN
 
@@ -97,6 +99,10 @@ done
 
 if [ "$TASK" = "random" ]; then
   python3 $DWPC_DIR/analysis/make_random_input.py 200 $SEED > task_input   # 200 sequences, 4050 inputs
+  if [ ! -s task_input ]; then
+    echo "ERROR: $NAME: make_random_input.py gave no input (is numpy installed? python3 -c 'import numpy')" >&2
+    cd $HOME; rm -rf $RUN; exit 1
+  fi
 else
   cp $DWPC_DIR/sine_square_init task_input
 fi
@@ -121,6 +127,7 @@ EOT
 $DWPC_DIR/DWPC > log 2> err
 if [ "$TASK" = "random" ]; then
   python3 $DWPC_DIR/analysis/rc_metrics.py . 200 20 0.1 > metrics.data
+  if [ ! -s metrics.data ]; then echo "ERROR: $NAME: rc_metrics.py failed" >&2; exit 1; fi
   rm -f Signal_multi_dw.out Valid_Signal_multi_dw.out
 fi
 rm -f task_input accuracy_valid.data

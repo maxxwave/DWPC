@@ -10,14 +10,15 @@ J0=$1
 DJ=$2
 OUT=separation.txt
 rm -f $OUT
+NSEEDS=${NSEEDS:-5}      # masks (seeds); NSEEDS=10 adds seeds 6-10 (runs already done are skipped)
 
 for T in 0 50 100 150 200 250 300; do                                        # temperature (K)
   for G in 10 20 30 40 50 60 70 80 90 100 110 120 150 200 300 500; do        # separation (nm)
-    for SEED in 1 2 3 4 5; do
+    for SEED in $(seq 1 $NSEEDS); do
       echo "sep_T${T}_g${G}_s${SEED} sine 4 8 $T ${G}e-9 1 $J0 $DJ $SEED binary" >> $OUT
     done
   done
-  for SEED in 1 2 3 4 5; do
+  for SEED in $(seq 1 $NSEEDS); do
     echo "sep_T${T}_off_s${SEED} sine 4 8 $T 50e-9 0 $J0 $DJ $SEED binary" >> $OUT
   done
 done

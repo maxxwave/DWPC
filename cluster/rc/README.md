@@ -145,3 +145,14 @@ Fig. 4 of the article (needs nwires_mean.txt and memory_mean.txt): `gnuplot plot
 `<table>_mean.txt` has one line per series (start of the run name: N48, V12, mem, memw, sp), T, Nwires,
 Nv, separation, coupling and mask, with the mean and standard deviation over seeds of the test accuracy
 and, for the runs with random input, of MC, KR, GR and Deff.
+
+## Ten masks instead of five, 4 nodes per wire, and 12 x 4 vs separation (night of 3-4 Dec 2026)
+
+NSEEDS=10 adds seeds 6-10 to a scan; the runs already done are skipped, and the new ones go to the same
+results folder, so collect_rc.sh and the mean scripts then average over 10 masks.
+
+    NSEEDS=10 bash scan_separation.sh 2e12 3e12 && mv separation.txt sep_low.txt   # +595 runs
+    NSEEDS=10 bash scan_nwires.sh 2e12 3e12          # +560 runs (seeds 6-10) + 560 runs of the new series V4
+    NSEEDS=10 bash scan_memory.sh 2e12 3e12          # +380 runs (seeds 6-10) + 480 runs of the new series memv4
+    bash scan_sep12x4.sh 2e12 3e12                    # 440 runs: 12 wires x 4 nodes vs separation, 10 masks
+    nohup bash -c "bash run_local.sh sep_low.txt; bash run_local.sh nwires.txt; bash run_local.sh memory.txt; bash run_local.sh sep12.txt" > night.log 2>&1 &

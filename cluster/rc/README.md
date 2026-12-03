@@ -21,6 +21,7 @@ One input sample (Nv nodes x 0.5 ns) must last a whole number of periods of the 
 | `run_local.sh` | runs a whole table on one machine, one run per core |
 | `rc_scan.sbatch` | the same on the Slurm cluster (one array task per run) |
 | `collect_rc.sh` | gathers the runs of a table into `<table>_results.tsv` |
+| `mean_rc.sh` | means over seeds for any scan (`nwires`, `memory`, `spatial_sine`): accuracy, MC, KR, GR, Deff |
 | `choose_point.sh` | means over seeds (`<table>_mean.txt`) and working points (`<table>_best.txt`) |
 | `best_vs_current.sh` | best accuracy for each limit of the current density |
 | `plot_map.gp`, `plot_best_vs_current.gp`, `plot_N_current.gp`, `plot_separation.gp`, `plot_nopin.gp` | figures (pdf and png) |
@@ -127,3 +128,17 @@ PINNING = off) and the same starting positions, seeds and run names as sep_low; 
 (a) and (b): DW positions of the 4 wires vs time, training then test, for the run
 sep_T300_g50_s1 with and without pinning (another run: gnuplot -e "T=0; g=20; seed=2" plot_nopin.gp);
 (c): test accuracy vs separation with and without pinning, at 0 K and 300 K.
+
+## Number of wires, memory and one node per wire (at the working point)
+
+    bash scan_nwires.sh 2e12 3e12
+    bash scan_memory.sh 2e12 3e12
+    bash scan_spatial.sh 2e12 3e12 sine
+    nohup bash -c "bash run_local.sh nwires.txt; bash run_local.sh memory.txt; bash run_local.sh spatial_sine.txt" > scans.log 2>&1 &
+    # when a table is done, e.g. nwires:
+    bash collect_rc.sh nwires
+    bash mean_rc.sh nwires_results.tsv > nwires_mean.txt
+
+`<table>_mean.txt` has one line per series (start of the run name: N48, V12, mem, memw, sp), T, Nwires,
+Nv, separation, coupling and mask, with the mean and standard deviation over seeds of the test accuracy
+and, for the runs with random input, of MC, KR, GR and Deff.

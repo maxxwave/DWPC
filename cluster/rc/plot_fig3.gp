@@ -70,7 +70,20 @@ do for [fmt in "pdf png"] {
   set ytics 10
   set xlabel "largest J_0 + {/Symbol d}J (10^{12} A m^{-2})" offset 0,0.3
   set ylabel "best test accuracy (%)" offset 1.2,0
-  set key at graph 0.98, graph 0.16 right bottom vertical Left reverse samplen 1.6 spacing 1.0 opaque nobox
+  unset key
+  # legend of (a), drawn by hand in two columns above the panel
+  do for [e=1:4] {
+    ex = (e <= 2) ? 0.50 : 1.62
+    ey = (e % 2 == 1) ? 2.70 : 2.53
+    ec = (e % 2 == 1) ? cT0 : cT300
+    edt = (e <= 2) ? 1 : 2                  # 4 wires: solid line, filled square; 1 wire: dashed, open circle
+    ept = (e <= 2) ? 5 : 6
+    eps = ((e <= 2) ? 0.5 : 0.6) * psf
+    set arrow 20+e from screen X(ex), screen Y(ey) to screen X(ex + 0.22), screen Y(ey) nohead lw 2 dt edt lc rgb ec
+    set label 20+e "" at screen X(ex + 0.11), screen Y(ey) point pt ept ps eps lc rgb ec
+    et = (e == 1 ? "4 wires, 0 K" : e == 2 ? "4 wires, 300 K" : e == 3 ? "1 wire, 0 K" : "1 wire, 300 K")
+    set label 30+e et at screen X(ex + 0.28), screen Y(ey) left
+  }
   set label 1 "(a)" at graph 0, graph 1.04 left
   set arrow 1 from 0.4, 94.7 to 70, 94.7 nohead dt 2 lc rgb cref lw 1
   set arrow 2 from 0.4, 42.5 to 70, 42.5 nohead dt 4 lc rgb cref lw 1

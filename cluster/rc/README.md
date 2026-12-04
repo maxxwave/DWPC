@@ -176,3 +176,21 @@ sequences and the memory capacity is trained on enough samples.
     gnuplot plot_fig4.gp; gnuplot plot_s3.gp             # number-of-wires axes now go to 120
 
 mean_rc.sh accepts several results files.
+
+## Spoken digits (scan_spoken.sh)
+
+Program spoken_multi, masked input (mask column binary): the MFCC of each utterance (13 coefficients x
+16 time steps, spoken_digit_files/fsdd4_mfcc13x16.data, made by spoken_digit_files/make_mfcc.py from the
+FSDD recordings, https://github.com/Jakobovski/free-spoken-digit-dataset) enter time step by time step;
+at every step a random binary mask mixes the 13 coefficients into 64 node inputs (64/NW nodes per wire,
+0.5 ns each), and the features are the DW positions at the end of every node (1024 per utterance). The
+features are standardised on the training set before the ridge readout; 50:50 split per digit and speaker.
+With mask none the older sequential input of the 64 x 16 spectrogram is used instead.
+
+    bash scan_spoken.sh 2e12 3e12                        # 108 runs: 1-16 wires, coupled/uncoupled, 0-300 K, 3 masks
+    nohup bash run_local.sh spoken.txt > spoken.log 2>&1 &
+    bash collect_rc.sh spoken; bash mean_rc.sh spoken_results.tsv > spoken_mean.txt
+
+Local tests on 400 utterances (first 10 per digit and speaker, 200 for testing), 4 wires x 16 nodes,
+0 K: 98.0 % (300 K: 85.0 %); the readout on the MFCC alone gives 94.5 %. With the 64 x 16 spectrogram
+the reservoir stayed below the readout on the spectrogram alone (81.5 % against 85.5 %).

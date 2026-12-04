@@ -22,6 +22,7 @@
 #include <iomanip>
 #include <random>
 #include <string>
+#include <sstream>
 
 #include "../hdr/storage.h"
 #include "../hdr/calculate.h"
@@ -690,11 +691,20 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
         if(!file) {
             std::cerr<<"Failed to open the spectogram file!"<<std::endl;
         }
+        // one utterance per line: its values and, last, the digit (1024 + 1 values for the 64 x 16
+        // spectrograms; any other number of values per line is accepted, e.g. MFCC)
         std::vector<double> values;
-        double v;
-        while( file >> v) values.push_back(v);
+        std::string line;
+        int ncol = 0;
+        while( std::getline( file, line)){
+            std::istringstream ls( line);
+            double v;
+            int n = 0;
+            while( ls >> v){ values.push_back(v); n++; }
+            if( n > 0 && ncol == 0) ncol = n;
+        }
         file.close();
-        const int ncol = 1025;
+        if( ncol == 0) ncol = 1025;
         if( values.size() == 0 || values.size() % ncol != 0)
             std::cerr << "The spectogram file does not contain a whole number of lines of " << ncol << " values!" << std::endl;
         int nrow = values.size() / ncol;

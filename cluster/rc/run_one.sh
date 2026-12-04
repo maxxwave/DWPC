@@ -35,10 +35,16 @@ cd $RUN
 PROGRAM=RC_multi
 if [ "$TASK" = "spoken" ]; then
   PROGRAM=spoken_multi
-  SPOKEN_INPUT=sequential
-  if [ "$MASK" = "binary" ]; then SPOKEN_INPUT=mask; else NV=$((1024 / NW)); fi
   SAVE_STATES=${SAVE_STATES:-0}       # SAVE_STATES=1 writes all reservoir states (Spoken_states.out, large)
-  SPOKEN_DATA=${SPOKEN_DATA:-$DWPC_DIR/spoken_digit_files/fsdd_4speakers.data}   # made by scan_spoken.sh
+  if [ "$MASK" = "binary" ]; then
+    # masked input: MFCC, 13 coefficients x 16 time steps (spoken_digit_files/make_mfcc.py), position at the end of each node
+    SPOKEN_INPUT=mask; SPOKEN_BANDS=13; SPOKEN_STEPS=16; SPOKEN_FEATURE=end_position
+    SPOKEN_DATA=${SPOKEN_DATA:-$DWPC_DIR/spoken_digit_files/fsdd4_mfcc13x16.data}
+  else
+    # sequential input: 64 x 16 spectrogram, 1024/NW values per wire, rms displacement
+    SPOKEN_INPUT=sequential; SPOKEN_BANDS=64; SPOKEN_STEPS=16; SPOKEN_FEATURE=rms_displacement; NV=$((1024 / NW))
+    SPOKEN_DATA=${SPOKEN_DATA:-$DWPC_DIR/spoken_digit_files/fsdd_4speakers.data}   # made by scan_spoken.sh
+  fi
   SPLIT_BLOCK=${SPLIT_BLOCK:-50}
 fi
 
@@ -128,6 +134,9 @@ cat > rc_input <<EOT
 file=$SPOKEN_DATA
 input=$SPOKEN_INPUT
 Nv=$NV
+bands=$SPOKEN_BANDS
+steps=$SPOKEN_STEPS
+feature=$SPOKEN_FEATURE
 standardize=1
 save_states=$SAVE_STATES
 theta=$THETA_RUN

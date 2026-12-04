@@ -99,7 +99,7 @@ do for [fmt in "pdf png"] {
   set arrow 2 from 0.4, 42.5 to 70, 42.5 nohead dt 4 lc rgb cref lw 1
   set arrow 3 from 5, graph 0 to 5, graph 1 nohead dt 3 lc rgb cref lw 1
   set label 2 "working point" at 5, 45 rotate by 90 left offset 0.7,0 tc rgb "#555555"
-  set label 3 "no memory" at 2.2, 91.0 left tc rgb "#555555"
+  set label 3 "no memory" at 1.15, 90.5 left tc rgb "#555555"
   set label 4 "constant output" at 2.2, 38.5 left tc rgb "#555555"
   plot selc("0", "4")   using ($3/1e12):(100*$7)          with linespoints lw 2 dt 1 pt 5 ps 0.5*psf lc rgb cT0   title "4 wires, 0 K", \
        selc("300", "4") using ($3/1e12):(100*$7):(100*$8) with yerrorlines lw 2 dt 1 pt 5 ps 0.5*psf lc rgb cT300 title "4 wires, 300 K", \

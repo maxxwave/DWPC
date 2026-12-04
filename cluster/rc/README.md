@@ -158,3 +158,21 @@ results folder, so collect_rc.sh and the mean scripts then average over 10 masks
     NSEEDS=10 bash scan_memory.sh 2e12 3e12          # +380 runs (seeds 6-10) + 480 runs of the new series memv4
     bash scan_sep12x4.sh 2e12 3e12                    # 440 runs: 12 wires x 4 nodes vs separation, 10 masks
     nohup bash -c "bash run_local.sh sep_low.txt; bash run_local.sh nwires.txt; bash run_local.sh memory.txt; bash run_local.sh sep12.txt" > night.log 2>&1 &
+
+## Up to 120 wires (scan_wires120.sh)
+
+Task 1 with 12 nodes per wire (V12) and 4 nodes per wire (V4), and the random input with 4 nodes per
+wire (memv4), for 24 to 120 wires, coupled (g = 50 nm) and uncoupled, 0-300 K, 10 masks (1360 runs).
+For more than 200 nodes the random input has one sequence of 10 inputs per node instead of 200
+sequences (run_one.sh), so that the kernel and generalisation ranks are not limited by the number of
+sequences and the memory capacity is trained on enough samples.
+
+    bash scan_wires120.sh 2e12 3e12                      # -> wires120.txt
+    nohup bash run_local.sh wires120.txt > wires120.log 2>&1 &
+    # afterwards, with the earlier scans:
+    bash collect_rc.sh nwires; bash collect_rc.sh memory; bash collect_rc.sh wires120
+    bash mean_rc.sh nwires_results.tsv wires120_results.tsv > nwires_mean.txt
+    bash mean_rc.sh memory_results.tsv wires120_results.tsv > memory_mean.txt
+    gnuplot plot_fig4.gp; gnuplot plot_s3.gp             # number-of-wires axes now go to 120
+
+mean_rc.sh accepts several results files.

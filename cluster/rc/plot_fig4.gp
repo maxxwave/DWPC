@@ -1,15 +1,16 @@
 # Figure 4 of the article (two columns): number of wires and memory, at the working point
 # (J0 = 2e12, dJ = 3e12; wires coupled at g = 50 nm unless said otherwise).
 #  (a) test accuracy vs number of wires, 48 nodes in total (48/N nodes per wire)     [nwires, series N48]
-#  (b) test accuracy vs number of wires, 12 nodes per wire                            [nwires, series V12]
+#  (b) test accuracy vs number of wires, 12 nodes per wire (1-120 wires)              [nwires, series V12]
 #  (c) memory capacity vs nanowire separation, 4 wires x 8 nodes (coupled)            [memory, series mem]
 #  (d) memory capacity vs number of wires, 40 nodes in total (1x40, 2x20, 5x8, 10x4)   [memory, series memw]
 # Coupled = filled symbol and solid line, uncoupled = open symbol and dashed line; error bars
 # (standard deviation over the 10 masks) for the coupled wires at 300 K.
 #
 # Input (both in this folder):
-#   nwires_mean.txt   (bash collect_rc.sh nwires; bash mean_rc.sh nwires_results.tsv > nwires_mean.txt)
-#   memory_mean.txt   (bash collect_rc.sh memory; bash mean_rc.sh memory_results.tsv > memory_mean.txt)
+#   nwires_mean.txt   (bash collect_rc.sh nwires; bash collect_rc.sh wires120;
+#                      bash mean_rc.sh nwires_results.tsv wires120_results.tsv > nwires_mean.txt)
+#   memory_mean.txt   (bash collect_rc.sh memory; bash mean_rc.sh memory_results.tsv wires120_results.tsv > memory_mean.txt)
 # Usage:  gnuplot plot_fig4.gp     ->  fig4.pdf and fig4.png (600 dpi)
 # Rules of AIP Publishing: two columns at most 6.69 in wide, lettering at least 8 pt, lines at least 0.5 pt.
 
@@ -84,13 +85,13 @@ do for [fmt in "pdf png"] {
   # ---------------- (b): accuracy, 12 nodes per wire ----------------
   set lmargin at screen X(pl(2))
   set rmargin at screen X(pl(2) + pw)
-  set xrange [0.8:20]
-  set xtics ("1" 1, "2" 2, "4" 4, "8" 8, "16" 16)
+  set xrange [0.8:150]
+  set xtics ("1" 1, "4" 4, "16" 16, "64" 64)
+  set xtics add ("" 2 1, "" 8 1, "" 32 1, "" 120 1)
   set yrange [65:101]
   set ytics 5
   set label 1 "(b) 12 nodes per wire" at graph 0, graph 1.05 left
   set arrow 1 from 0.8, 94.7 to 20, 94.7 nohead dt 2 lc rgb cref lw 1
-  set label 2 "no memory" at 0.9, 92.6 left tc rgb "#555555"
   plot sel(nw, "V12", "300", "1") using 3:(100*$9):(100*$10) with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(4), \
        for [i=1:4] sel(nw, "V12", word(Tlist, i), "1") using 3:(100*$9) with linespoints lw 1.5 dt 1 pt 7 ps 0.45*psf lc rgb colour(i), \
        for [i=1:4] sel(nw, "V12", word(Tlist, i), "0") using 3:(100*$9) with linespoints lw 1.5 dt 2 pt 6 ps 0.55*psf lc rgb colour(i)

@@ -684,9 +684,9 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
     // Reads the spectrogram file Signal_in.data: one utterance per line,
     // 1024 spectrogram values (64 bands x 16 time steps, band by band) followed by the digit label.
     // The number of utterances is taken from the file (previously fixed to 2000).
-    void read_spectogram( array_t <2,double> &sp_sig){
+    void read_spectogram( array_t <2,double> &sp_sig, const std::string &fname = "Signal_in.data"){
 
-        std::ifstream file("Signal_in.data");
+        std::ifstream file(fname.c_str());
         if(!file) {
             std::cerr<<"Failed to open the spectogram file!"<<std::endl;
         }
@@ -763,11 +763,83 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
         }
 
 
+        int spoken_standardize = 1;    // rc_input key standardize: z-score every feature on the training set before ridge
+
+        // Training rows of the spoken-digit split: for every digit, within each block of split_block
+        // consecutive utterances of that digit, the first half trains (the same rule as spoken_readout).
+        std::vector<char> spoken_train_rows( array_t<2,double> &sp_sig, int split_block)
+        {
+            const int lab = sp_sig.size(1) - 1;
+            std::vector<char> tr( sp_sig.size(0), 0);
+            std::vector<int> count(10, 0);
+            for (int i = 0; i < sp_sig.size(0); i++){
+                int d = int(sp_sig(i,lab));
+                tr[i] = ((count[d] % split_block) < split_block/2) ? 1 : 0;
+                count[d]++;
+            }
+            return tr;
+        }
+
         // Spoken-digit training with an independent test set.
         // Split (as split.sh / Sci. Rep. 11, 15587): for every digit, within each block of
         // 'split_block' consecutive utterances of that digit (50 per speaker in FSDD), the first
         // half goes to the training set and the second half to the test set.
         // The ridge parameter is selected by k-fold CV on the training set only.
+        // Readout of the spoken-digit task: features Xij (one row per utterance), labels in column 1024
+        // of sp_sig. Bias + features, one-hot targets, training/test split by split_block, lambda by
+        // CV on the training set (or regression_factor if cv_folds < 2), ten outputs, winner takes all.
+        // Returns the number of correct test utterances; Ntest and the lambda used are returned too.
+        int spoken_readout( array_t<2,double> &Xij, array_t<2,double> &sp_sig, double regression_factor, int split_block,
+                            int &Ntest, int &Ntrain, int &Ntrain_ok, double &lambda)
+        {
+            const int Nsamples = sp_sig.size(0);
+            const int lab = sp_sig.size(1) - 1;
+            array_t<2,double> S, Y;
+            S.assign( Nsamples, Xij.size(1) + 1, 0.0);
+            Y.assign( Nsamples, 10, 0.0);
+            for (int i = 0; i < Nsamples; i++){
+                S(i,0) = 1.0;
+                for( int k = 0; k < Xij.size(1); k++) S(i,k+1) = Xij(i,k);
+                Y(i, int(sp_sig(i,lab))) = 1.0;
+            }
+            std::vector<int> itrain, itest;
+            std::vector<int> count(10, 0);
+            for (int i = 0; i < Nsamples; i++){
+                int d = int(sp_sig(i,lab));
+                if( (count[d] % split_block) < split_block/2) itrain.push_back(i); else itest.push_back(i);
+                count[d]++;
+            }
+            std::cout << "Training utterances = " << itrain.size() << ", test utterances = " << itest.size() << std::endl;
+            if( spoken_standardize){     // z-score every feature with its mean and std over the training utterances
+                for( int k = 1; k < S.size(1); k++){
+                    double m = 0.0, m2 = 0.0;
+                    for( int i : itrain){ m += S(i,k); m2 += S(i,k)*S(i,k); }
+                    m /= itrain.size();
+                    double sd = std::sqrt( std::max( m2/itrain.size() - m*m, 0.0));
+                    if( sd < 1e-30) sd = 1.0;
+                    for( int i = 0; i < Nsamples; i++) S(i,k) = (S(i,k) - m)/sd;
+                }
+                std::cout << "Features standardised on the training set" << std::endl;
+            }
+            array_t<2,double> Str, Ytr, Ste, Yte, Weights, Ptr, Pte;
+            take_rows( Str, S, itrain); take_rows( Ytr, Y, itrain);
+            take_rows( Ste, S, itest);  take_rows( Yte, Y, itest);
+            lambda = regression_factor;
+            if( cv_folds > 1)
+                lambda = select_lambda_cv( Str, Ytr, cv_folds, false, cv_lambda_min, cv_lambda_max, cv_lambda_steps, "cv_lambda_spoken.data");
+            std::cout << "Starting training now (lambda = " << lambda << ") ....." << std::endl;
+            linear_regression2( 10, Weights, Str, Ytr, lambda);
+            ridge_predict( Ptr, Str, Weights);
+            ridge_predict( Pte, Ste, Weights);
+            Ntrain_ok = ridge_ncorrect( Ptr, Ytr);
+            int Ntest_ok = ridge_ncorrect( Pte, Yte);
+            Ntrain = itrain.size();
+            Ntest = itest.size();
+            std::cout << "Training: " << Ntrain_ok << " correct out of " << Ntrain << std::endl;
+            std::cout << "Test:     " << Ntest_ok  << " correct out of " << Ntest  << std::endl;
+            return Ntest_ok;
+        }
+
         double spoken_training(double &regression_factor, int split_block){
 
             array_t<2, double> sp_sig;
@@ -821,6 +893,205 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
                 << itest.size() << "\t" << Ntest_ok << "\t" << Ntest_ok/double(itest.size()) << std::endl;
             res.close();
             return Ntest_ok;
+        }
+
+        // Multi-wire spoken-digit recognition with current input (program=spoken_multi).
+        // The 1024 values of an utterance (64 frequency bands x 16 time steps, band by band) are split
+        // into Nwires consecutive segments of Nv = 1024/Nwires values, which drive the wires at the same
+        // time: during interval k, wire j carries j_j(t) = [J0 + dJ*(0.001 + s_{j*Nv+k})] sin(omega t).
+        // There is no input mask. Before every utterance the walls go back to their initial positions
+        // and angles, and the drive starts again at phase zero. Feature of interval k on wire j
+        // (rc_input key feature):
+        //   rms_displacement [default]: rms of x_j - x_j(start) over the interval (nm)
+        //   rms_position: rms of x_j over the interval (nm), as in the single-wire task
+        //   end_position: x_j at the end of the interval (nm), as in RC_multi
+        void get_signal_digit_multi( array_t<2,double> &sp_sig, array_t<2,double> &X, int feature)
+        {
+            const int Nw = stor::Nwires;
+            const int Nv = no_nodes;
+            no_steps_per_node = std::round(theta / integrate::Dt);
+            std::cout << "Steps per node = " << no_steps_per_node << std::endl;
+            std::vector<double> x_start = stor::x_coord, phi_start = stor::phi_coord;
+            std::vector<double> acc( Nw, 0.0);
+            X.assign( sp_sig.size(0), Nw*Nv, 0.0);
+            for( int u = 0; u < sp_sig.size(0); u++){
+                stor::x_coord = x_start;
+                stor::phi_coord = phi_start;
+                double time = 0.0;
+                for( int k = 0; k < Nv; k++){
+                    for( int j = 0; j < Nw; j++){
+                        stor::V0_mdw[j] = Hc;
+                        stor::j_dens_dw[j] = J0 + dJ*(0.001 + sp_sig(u, j*Nv + k));
+                        acc[j] = 0.0;
+                    }
+                    for( int t = 0; t < no_steps_per_node; t++){
+                        integrate::multi_dw::runge_kutta( stor::x_coord, stor::phi_coord, time, integrate::Dt);
+                        for( int j = 0; j < Nw; j++){
+                            double d = (feature == 1) ? stor::x_coord[j] : stor::x_coord[j] - x_start[j];
+                            acc[j] += d*d;
+                        }
+                    }
+                    for( int j = 0; j < Nw; j++)
+                        X(u, j*Nv + k) = (feature == 2) ? stor::x_coord[j]*1e9 : std::sqrt(acc[j]/no_steps_per_node)*1e9;
+                }
+                if( u % 100 == 99) std::cout << "utterance " << u+1 << " of " << sp_sig.size(0) << std::endl;
+            }
+        }
+
+        // Masked input, time step by time step (rc_input key input=mask). At time step t the Nb band
+        // values of the utterance, standardised per band (z) on the utterances flagged in train, are mixed by a
+        // random binary mask M (+1/-1, from the seed) into Nq = Nwires*Nv node inputs
+        //   u_q(t) = sum_b M_bq z_b(t) / sqrt(Nb),
+        // and every node input is mapped to [0,1] with its mean and standard deviation on the same
+        // utterances: u'_q = 0.5 + (u_q - mean_q)/(6 std_q), clipped to [0,1]. Node k of wire j at step t carries
+        // j(t) = [J0 + dJ*(0.001 + u'_{j*Nv+k}(t))] sin(omega t) for theta. As in the sequential input, the
+        // walls go back to their initial positions before every utterance. Features: every node at every
+        // time step (Nt*Nwires*Nv), with the same definitions (feature key) as get_signal_digit_multi.
+        void get_signal_digit_mask( array_t<2,double> &sp_sig, array_t<2,double> &X, int feature, int Nb, int Nt,
+                                    const std::vector<char> &train)
+        {
+            const int Nw = stor::Nwires, Nv = no_nodes, Nq = Nw*Nv, Nu = sp_sig.size(0);
+            no_steps_per_node = std::round(theta / integrate::Dt);
+            std::cout << "Masked input: " << Nb << " bands x " << Nt << " steps, " << Nq << " nodes per step, steps per node = "
+                      << no_steps_per_node << std::endl;
+            // per-band mean and standard deviation over the training utterances
+            std::vector<double> bm(Nb, 0.0), bs(Nb, 0.0);
+            double ntr = 0.0;
+            for( int u = 0; u < Nu; u++) if( train[u]){
+                ntr += 1.0;
+                for( int b = 0; b < Nb; b++) for( int t = 0; t < Nt; t++){ double v = sp_sig(u, b*Nt + t); bm[b] += v; bs[b] += v*v; }
+            }
+            for( int b = 0; b < Nb; b++){
+                bm[b] /= ntr*Nt;
+                bs[b] = std::sqrt( std::max( bs[b]/(ntr*Nt) - bm[b]*bm[b], 1e-30));
+            }
+            // random binary mask
+            std::bernoulli_distribution coin(0.5);
+            std::vector<double> M( Nb*Nq);
+            for( auto &m : M) m = coin(rng) ? 1.0 : -1.0;
+            // masked node inputs U(u, t*Nq + q)
+            array_t<2,double> U;
+            U.assign( Nu, Nt*Nq, 0.0);
+            for( int u = 0; u < Nu; u++) for( int t = 0; t < Nt; t++) for( int q = 0; q < Nq; q++){
+                double a = 0.0;
+                for( int b = 0; b < Nb; b++) a += M[b*Nq + q]*(sp_sig(u, b*Nt + t) - bm[b])/bs[b];
+                U(u, t*Nq + q) = a/std::sqrt( double(Nb));
+            }
+            // every node input to [0,1], with its mean and std over the training utterances
+            for( int q = 0; q < Nq; q++){
+                double m = 0.0, m2 = 0.0, n = 0.0;
+                for( int u = 0; u < Nu; u++) if( train[u]) for( int t = 0; t < Nt; t++){ double v = U(u, t*Nq + q); m += v; m2 += v*v; n += 1.0; }
+                m /= n;
+                double sd = std::sqrt( std::max( m2/n - m*m, 1e-30));
+                for( int u = 0; u < Nu; u++) for( int t = 0; t < Nt; t++)
+                    U(u, t*Nq + q) = std::min( 1.0, std::max( 0.0, 0.5 + (U(u, t*Nq + q) - m)/(6.0*sd)));
+            }
+            std::vector<double> x_start = stor::x_coord, phi_start = stor::phi_coord;
+            std::vector<double> acc( Nw, 0.0);
+            X.assign( Nu, Nt*Nq, 0.0);
+            for( int u = 0; u < Nu; u++){
+                stor::x_coord = x_start;
+                stor::phi_coord = phi_start;
+                double time = 0.0;
+                for( int t = 0; t < Nt; t++) for( int k = 0; k < Nv; k++){
+                    for( int j = 0; j < Nw; j++){
+                        stor::V0_mdw[j] = Hc;
+                        stor::j_dens_dw[j] = J0 + dJ*(0.001 + U(u, t*Nq + j*Nv + k));
+                        acc[j] = 0.0;
+                    }
+                    for( int s = 0; s < no_steps_per_node; s++){
+                        integrate::multi_dw::runge_kutta( stor::x_coord, stor::phi_coord, time, integrate::Dt);
+                        for( int j = 0; j < Nw; j++){
+                            double d = (feature == 1) ? stor::x_coord[j] : stor::x_coord[j] - x_start[j];
+                            acc[j] += d*d;
+                        }
+                    }
+                    for( int j = 0; j < Nw; j++)
+                        X(u, t*Nq + j*Nv + k) = (feature == 2) ? stor::x_coord[j]*1e9 : std::sqrt(acc[j]/no_steps_per_node)*1e9;
+                }
+                if( u % 100 == 99) std::cout << "utterance " << u+1 << " of " << Nu << std::endl;
+            }
+        }
+
+        int run_spoken_multi()
+        {
+            input_map_t rc_inputs;
+            rc_inputs.read_file("rc_input");
+            std::cout << "Stored values: " << std::endl;
+            rc_inputs.print();
+            int seed = rc_inputs.get<int>("seed", 1);
+            rng.seed(seed);
+            Hc = rc_inputs.get<double>("H0", 0.0);
+            J0 = rc_inputs.get<double>("J0", 0.0);
+            dJ = rc_inputs.get<double>("dJ", 0.0);
+            theta = rc_inputs.get<double>("theta", 0.5e-9);
+            int split_block = rc_inputs.get<int>("split_block", 50);
+            std::string fname = rc_inputs.get<std::string>("file", "Signal_in.data");
+            std::string fstr = rc_inputs.get<std::string>("feature", "rms_displacement");
+            int feature = (fstr.compare("rms_position") == 0) ? 1 : ((fstr.compare("end_position") == 0) ? 2 : 0);
+            int save_states = rc_inputs.get<int>("save_states", 0);
+            std::string istr = rc_inputs.get<std::string>("input", "sequential");
+            int mask_mode = (istr.compare("mask") == 0) ? 1 : 0;
+            int Nb = rc_inputs.get<int>("bands", 64);
+            int Nt = rc_inputs.get<int>("steps", 16);
+            spoken_standardize = rc_inputs.get<int>("standardize", 1);
+            read_cv_settings( rc_inputs);
+
+            input_mode = 1;
+            stor::j_dens = 1.0;                  // J0 and dJ are given directly in A/m^2
+            calculate::ac_current = true;
+            if( stor::Nwires == 1) integrate::multi_dw::setup( 1);
+            if( mask_mode){
+                no_nodes = rc_inputs.get<int>("Nv", 16);          // nodes per wire per time step
+                tau = Nt*no_nodes*theta;
+            }
+            else{
+                if( 1024 % stor::Nwires != 0){
+                    std::cerr << "spoken_multi: Nwires must divide 1024 (1, 2, 4, 8, 16, ...)" << std::endl;
+                    return 0;
+                }
+                no_nodes = 1024 / stor::Nwires;
+                tau = no_nodes*theta;
+            }
+            std::cout << "Number of wires = " << stor::Nwires << ", nodes per wire = " << no_nodes << ", theta = " << theta
+                      << " s, one utterance = " << tau << " s" << std::endl;
+            std::cout << "J0 = " << J0 << " A/m^2, dJ = " << dJ << " A/m^2, feature = "
+                      << (feature == 1 ? "rms_position" : (feature == 2 ? "end_position" : "rms_displacement")) << std::endl;
+
+            std::cout << "Input = " << (mask_mode ? "mask (time step by time step)" : "sequential (no mask)")
+                      << ", standardize = " << spoken_standardize << std::endl;
+            array_t<2,double> sp_sig, X;
+            read_spectogram( sp_sig, fname);
+            // the input statistics (band means and stds, node input ranges) use all utterances: they set
+            // the input scaling, use no labels, and so do not depend on the training/test split
+            if( mask_mode) get_signal_digit_mask( sp_sig, X, feature, Nb, Nt, std::vector<char>( sp_sig.size(0), 1));
+            else           get_signal_digit_multi( sp_sig, X, feature);
+            std::cout << " Reservoir states done" << std::endl;
+            if( save_states){
+                std::ofstream st("Spoken_states.out");
+                for( int i = 0; i < X.size(0); i++){
+                    for( int k = 0; k < X.size(1); k++) st << X(i,k) << " ";
+                    st << sp_sig(i, sp_sig.size(1)-1) << "\n";
+                }
+            }
+
+            int Ntest = 0, Ntrain = 0, Ntrain_ok = 0;
+            double lambda = cv_fixed_lambda;
+            int Ntest_ok = spoken_readout( X, sp_sig, cv_fixed_lambda, split_block, Ntest, Ntrain, Ntrain_ok, lambda);
+
+            // same columns as RC_multi (collect_rc.sh), mask = none
+            std::ofstream res("rc_multi_result.data");
+            res << "#Nwires\tNv\ttheta\tinput_mode\tH0\tdH\tJ0\tdJ\tT\tseparation\tcoupling\tmask\tseed\tNcorrect_test\tNtest\taccuracy_test\tcv_mse\tcv_accuracy" << std::endl;
+            res << stor::Nwires << "\t" << no_nodes << "\t" << theta << "\tcurrent\t" << Hc << "\t" << 0 << "\t" << J0 << "\t" << dJ << "\t"
+                << stor::T0 << "\t" << stor::rij << "\t" << stor::use_DW_coupling << "\t" << (mask_mode ? "binary" : "none") << "\t" << seed << "\t" << Ntest_ok << "\t"
+                << Ntest << "\t" << Ntest_ok/double(Ntest) << "\t" << cv_best_mse << "\t" << cv_best_accuracy << std::endl;
+            res.close();
+            std::ofstream sres("spoken_result.data");
+            sres << "#Nwires\tNv\ttheta\tJ0\tdJ\tlambda\tNtrain\tcorrect_train\tNtest\tcorrect_test\taccuracy_test" << std::endl;
+            sres << stor::Nwires << "\t" << no_nodes << "\t" << theta << "\t" << J0 << "\t" << dJ << "\t" << lambda << "\t" << Ntrain << "\t"
+                 << Ntrain_ok << "\t" << Ntest << "\t" << Ntest_ok << "\t" << Ntest_ok/double(Ntest) << std::endl;
+            sres.close();
+            return 1;
         }
 
         int run_spoken_recognition(){

@@ -29,6 +29,19 @@ fi
 mkdir -p $RUN
 cd $RUN
 
+# TASK=spoken: multi-wire spoken digits (program spoken_multi)
+#   MASK=none:   sequential input, Nv = 1024/NW values per wire, no mask
+#   MASK=binary: masked input time step by time step (input=mask), NV nodes per wire per time step
+PROGRAM=RC_multi
+if [ "$TASK" = "spoken" ]; then
+  PROGRAM=spoken_multi
+  SPOKEN_INPUT=sequential
+  if [ "$MASK" = "binary" ]; then SPOKEN_INPUT=mask; else NV=$((1024 / NW)); fi
+  SAVE_STATES=${SAVE_STATES:-0}       # SAVE_STATES=1 writes all reservoir states (Spoken_states.out, large)
+  SPOKEN_DATA=${SPOKEN_DATA:-$DWPC_DIR/spoken_digit_files/fsdd_4speakers.data}   # made by scan_spoken.sh
+  SPLIT_BLOCK=${SPLIT_BLOCK:-50}
+fi
+
 # DW starting positions: alternately in the right and left well, x0 = sqrt(-A2/(2 A4))
 X0=$(awk -v a2=$A2 -v a4=$A4 'BEGIN {printf "%.4e", sqrt(-a2 / (2 * a4))}')
 # PINNING=off: no pinning potential (A2 = A4 = 0), same starting positions (scan_nopin.sh)
@@ -90,7 +103,7 @@ TTM_dt_max=1e-14
 P=$P_SPIN
 beta=$BETA
 j=1
-program=RC_multi
+program=$PROGRAM
 EOT
 for ((i=0; i<NW; i++)); do
   if [ $((i % 2)) -eq 0 ]; then echo "DW_x0_$i=$X0" >> input; else echo "DW_x0_$i=-$X0" >> input; fi
@@ -98,16 +111,37 @@ for ((i=0; i<NW; i++)); do
 done
 
 if [ "$TASK" = "random" ]; then
-  python3 $DWPC_DIR/analysis/make_random_input.py 200 $SEED > task_input   # 200 sequences, 4050 inputs
+  NSEQ=200                                    # 200 sequences of 10 inputs (4050 inputs) ...
+  if [ $((NW * NV)) -gt 200 ]; then NSEQ=$((NW * NV)); fi   # ... or one per node for more than 200 nodes
+  python3 $DWPC_DIR/analysis/make_random_input.py $NSEQ $SEED > task_input
   if [ ! -s task_input ]; then
     echo "ERROR: $NAME: make_random_input.py gave no input (is numpy installed? python3 -c 'import numpy')" >&2
     cd $HOME; rm -rf $RUN; exit 1
   fi
-else
+elif [ "$TASK" != "spoken" ]; then
   cp $DWPC_DIR/sine_square_init task_input
 fi
 
 TAU=$(awk -v n=$NV -v t=$THETA_RUN 'BEGIN{printf "%g", n*t}')
+if [ "$TASK" = "spoken" ]; then
+cat > rc_input <<EOT
+file=$SPOKEN_DATA
+input=$SPOKEN_INPUT
+Nv=$NV
+standardize=1
+save_states=$SAVE_STATES
+theta=$THETA_RUN
+H0=0
+J0=$J0
+dJ=$DJ
+seed=$SEED
+split_block=$SPLIT_BLOCK
+cv_folds=5
+lambda_min=1e-4
+lambda_max=1e3
+lambda_steps=15
+EOT
+else
 cat > rc_input <<EOT
 file=task_input
 input_mode=current
@@ -123,10 +157,13 @@ lambda_min=1e-4
 lambda_max=1e3
 lambda_steps=15
 EOT
+fi
 
 $DWPC_DIR/DWPC > log 2> err
 if [ "$TASK" = "random" ]; then
-  python3 $DWPC_DIR/analysis/rc_metrics.py . 200 20 0.1 > metrics.data
+  NSEQ=200
+  if [ $((NW * NV)) -gt 200 ]; then NSEQ=$((NW * NV)); fi
+  python3 $DWPC_DIR/analysis/rc_metrics.py . $NSEQ 20 0.1 > metrics.data
   if [ ! -s metrics.data ]; then echo "ERROR: $NAME: rc_metrics.py failed" >&2; exit 1; fi
   rm -f Signal_multi_dw.out Valid_Signal_multi_dw.out
 fi

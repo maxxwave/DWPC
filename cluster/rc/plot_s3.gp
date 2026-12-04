@@ -1,4 +1,4 @@
-# Figure S3 of the supplementary material (two columns): 4 virtual nodes per wire, 1 to 24 wires,
+# Figure S3 of the supplementary material (two columns): 4 virtual nodes per wire, 1 to 120 wires,
 # at the working point (J0 = 2e12, dJ = 3e12; coupled wires at g = 50 nm).
 #  (a) test accuracy, task 1                    [nwires, series V4]
 #  (b) memory capacity, random input            [memory, series memv4]
@@ -7,8 +7,8 @@
 # (standard deviation over the 10 masks) for the coupled and the uncoupled wires at 300 K.
 #
 # Input (both in this folder, the same files as for Fig. 4):
-#   nwires_mean.txt   (bash collect_rc.sh nwires; bash mean_rc.sh nwires_results.tsv > nwires_mean.txt)
-#   memory_mean.txt   (bash collect_rc.sh memory; bash mean_rc.sh memory_results.tsv > memory_mean.txt)
+#   nwires_mean.txt   (bash mean_rc.sh nwires_results.tsv wires120_results.tsv > nwires_mean.txt)
+#   memory_mean.txt   (bash mean_rc.sh memory_results.tsv wires120_results.tsv > memory_mean.txt)
 # Usage:  gnuplot plot_s3.gp     ->  figS3.pdf and figS3.png (600 dpi)
 # Rules of AIP Publishing: two columns at most 6.69 in wide, lettering at least 8 pt, lines at least 0.5 pt.
 
@@ -48,9 +48,9 @@ do for [fmt in "pdf png"] {
   set bmargin at screen Y(yb)
   set tmargin at screen Y(yt)
   set logscale x
-  set xrange [0.8:30]
-  set xtics ("1" 1, "2" 2, "4" 4, "8" 8, "16" 16, "24" 24)
-  set xtics add ("" 12 1)
+  set xrange [0.8:150]
+  set xtics ("1" 1, "4" 4, "16" 16, "64" 64)
+  set xtics add ("" 2 1, "" 8 1, "" 32 1, "" 120 1)
   set tics out nomirror scale 0.5
   set grid ytics lc rgb "#e0e0e0" lw 1
   set xlabel "number of wires" offset 0,0.3

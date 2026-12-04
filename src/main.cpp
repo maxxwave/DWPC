@@ -74,6 +74,10 @@ int main(){
         	std::cout << "Running multi-wire Reservoir Computing (RC_multi) program." << std::endl;
         	reservoir::run_multi();
 	}
+	if (stor::program.compare("spoken_multi") == 0) {
+		std::cout << "Running multi-wire spoken digit recognition (spoken_multi) program." << std::endl;
+		reservoir::run_spoken_multi();
+	}
 	if (stor::program.compare("spoken_digit_recognition") == 0) {
 		std::cout<<"Running spoken digits recognition program" <<std::endl;
 		reservoir::run_spoken_recognition();

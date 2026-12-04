@@ -5,7 +5,7 @@
 #  (c) memory capacity vs nanowire separation, 4 wires x 8 nodes (coupled)            [memory, series mem]
 #  (d) memory capacity vs number of wires, 40 nodes in total (1x40, 2x20, 5x8, 10x4)   [memory, series memw]
 # Coupled = filled symbol and solid line, uncoupled = open symbol and dashed line; error bars
-# (standard deviation over the 5 masks) for the coupled wires at 300 K.
+# (standard deviation over the 10 masks) for the coupled wires at 300 K.
 #
 # Input (both in this folder):
 #   nwires_mean.txt   (bash collect_rc.sh nwires; bash mean_rc.sh nwires_results.tsv > nwires_mean.txt)

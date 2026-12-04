@@ -1,13 +1,18 @@
 # Figure 3 of the article (two columns): working point and nanowire separation.
 #  (a) best test accuracy vs the largest current density allowed, J0 + dJ (from the maps, Fig. S2)
 #  (b) test accuracy vs nanowire separation at the working point, 0-300 K; "off" = uncoupled wires
-#  (c) effect of the coupling: accuracy minus that of the uncoupled wires with the same mask
-# Error bars: standard deviation over the 5 masks; in (a) for 4 wires at 300 K, in (b) for 0 and
-# 300 K. (c) shows 100, 200 and 300 K, the points of each temperature shifted a little sideways.
+#  (c) effect of the coupling, 4 wires x 8 nodes: accuracy minus that of the uncoupled wires with the
+#      same mask
+#  (d) the same for 12 wires x 4 nodes
+# Error bars: in (a) standard deviation over the 5 masks of the maps, for 4 wires at 300 K; in (b)
+# standard deviation over the 10 masks, for 0 and 300 K; in (c) and (d) standard error of the mean
+# paired difference (standard deviation / sqrt(10)). (c) and (d) show 100, 200 and 300 K, the points
+# of each temperature shifted a little sideways.
 #
 # Input (both in this folder):
 #   map_v2_best_vs_current.txt   (bash best_vs_current.sh map_v2_mean.txt > map_v2_best_vs_current.txt)
 #   sep_low_mean.txt             (bash mean_separation.sh sep_low_results.tsv > sep_low_mean.txt)
+#   sep12_mean.txt               (bash mean_separation.sh sep12_results.tsv > sep12_mean.txt)
 # Usage:  gnuplot plot_fig3.gp     ->  fig3.pdf and fig3.png (600 dpi)
 #
 # Rules of AIP Publishing for figures: two columns at most 6.69 in wide, all lettering at least 8 pt,
@@ -18,17 +23,20 @@
 
 cur = "map_v2_best_vs_current.txt"
 sep = "sep_low_mean.txt"
+s12 = "sep12_mean.txt"
 out = "fig3"
 
-do for [f in cur." ".sep] {
+do for [f in cur." ".sep." ".s12] {
   if (system("test -s ".f." && echo yes") ne "yes") { print f." not found (see the comments at the top)"; exit }
 }
 
 # columns of map_v2_best_vs_current.txt: 1 T  2 Nwires  3 Jmax  4 J0  5 dJ  6 cv_mean  7 test_mean  8 test_std
-# columns of sep_low_mean.txt:           1 T  2 separation_nm  3 coupling  4 test_mean  5 test_std  6 cv_mean
+# columns of sep_low_mean.txt and sep12_mean.txt:           1 T  2 separation_nm  3 coupling  4 test_mean  5 test_std  6 cv_mean
 #                                        7 nseeds  8 diff_mean  9 diff_std
 selc(T, NW) = sprintf("< awk '$1 == %s && $2 == %s' %s", T, NW, cur)
 sels(T, C)  = sprintf("< awk '$1 == %s && $3 == %s' %s", T, C, sep)
+sel12(T, C) = sprintf("< awk '$1 == %s && $3 == %s' %s", T, C, s12)
+nse = sqrt(10)        # number of masks in the separation scans: error bars of (c), (d) = std / sqrt(10)
 Tlist  = "0 50 100 150 200 250 300"
 nT     = words(Tlist)
 colour(i) = word("#9dc8f7 #6aabf1 #338ced #2370cd #1b64be #1757ac #0f4a96", i)
@@ -47,6 +55,8 @@ X(x) = x / W
 Y(y) = y / H
 yb = 0.45             # bottom of the plots
 yt = 2.30             # top of the plots
+pl(k) = 0.46 + 1.645*(k - 1)   # left edge of panel k (same layout as Fig. 4)
+pw = 1.20                      # width of a panel
 
 set encoding utf8
 do for [fmt in "pdf png"] {
@@ -62,18 +72,18 @@ do for [fmt in "pdf png"] {
   set grid ytics lc rgb "#e0e0e0" lw 1
 
   # ---------------- (a): best accuracy vs the largest current ----------------
-  set lmargin at screen X(0.48)
-  set rmargin at screen X(2.18)
+  set lmargin at screen X(pl(1))
+  set rmargin at screen X(pl(1) + pw)
   set xrange [0.4:70]
   set yrange [30:105]
-  set xtics ("0.5" 0.5, "1" 1, "2" 2, "5" 5, "10" 10, "20" 20, "50" 50)
+  set xtics ("1" 1, "2" 2, "5" 5, "10" 10, "20" 20, "50" 50)
   set ytics 10
   set xlabel "largest J_0 + {/Symbol d}J (10^{12} A m^{-2})" offset 0,0.3
   set ylabel "best test accuracy (%)" offset 1.2,0
   unset key
   # legend of (a), drawn by hand in two columns above the panel
   do for [e=1:4] {
-    ex = (e <= 2) ? 0.50 : 1.62
+    ex = (e <= 2) ? 0.46 : 1.55
     ey = (e % 2 == 1) ? 2.70 : 2.53
     ec = (e % 2 == 1) ? cT0 : cT300
     edt = (e <= 2) ? 1 : 2                  # 4 wires: solid line, filled square; 1 wire: dashed, open circle
@@ -84,11 +94,11 @@ do for [fmt in "pdf png"] {
     et = (e == 1 ? "4 wires, 0 K" : e == 2 ? "4 wires, 300 K" : e == 3 ? "1 wire, 0 K" : "1 wire, 300 K")
     set label 30+e et at screen X(ex + 0.28), screen Y(ey) left
   }
-  set label 1 "(a)" at graph 0, graph 1.04 left
+  set label 1 "(a)" at graph 0, graph 1.05 left
   set arrow 1 from 0.4, 94.7 to 70, 94.7 nohead dt 2 lc rgb cref lw 1
   set arrow 2 from 0.4, 42.5 to 70, 42.5 nohead dt 4 lc rgb cref lw 1
   set arrow 3 from 5, graph 0 to 5, graph 1 nohead dt 3 lc rgb cref lw 1
-  set label 2 "working point" at 5, graph 1.04 center tc rgb "#555555"
+  set label 2 "working point" at 5, 45 rotate by 90 left offset 0.7,0 tc rgb "#555555"
   set label 3 "no memory" at 2.2, 91.0 left tc rgb "#555555"
   set label 4 "constant output" at 2.2, 38.5 left tc rgb "#555555"
   plot selc("0", "4")   using ($3/1e12):(100*$7)          with linespoints lw 2 dt 1 pt 5 ps 0.5*psf lc rgb cT0   title "4 wires, 0 K", \
@@ -99,22 +109,22 @@ do for [fmt in "pdf png"] {
   unset label
 
   # ---------------- (b): accuracy vs nanowire separation ----------------
-  set lmargin at screen X(2.68)
-  set rmargin at screen X(4.38)
+  set lmargin at screen X(pl(2))
+  set rmargin at screen X(pl(2) + pw)
   set xrange [7:1500]
   set yrange [70:102]
-  set xtics ("10" 10, "20" 20, "50" 50, "100" 100, "200" 200, "500" 500, "off" xoff)
+  set xtics ("10" 10, "30" 30, "100" 100, "300" 300, "off" xoff)
   set ytics 5
   set mytics 1
   set xlabel "nanowire separation g (nm)" offset 0,0.3
   set ylabel "test accuracy (%)" offset 1.2,0
-  set label 1 "(b)" at graph 0, graph 1.04 left
+  set label 1 "(b) 4 wires × 8 nodes" at graph 0, graph 1.05 left
   set arrow 1 from 7, 94.7 to 1500, 94.7 nohead dt 2 lc rgb cref lw 1
   set arrow 2 from 750, graph 0 to 750, graph 1 nohead lc rgb "#bbbbbb" lw 1
   set label 3 "no memory" at 9, 96.0 left tc rgb "#555555"
-  # legend of the temperatures, one row above (b) and (c)
+  # legend of the temperatures, one row above (b), (c) and (d)
   do for [i=1:nT] {
-    set label 10+i word(Tlist, i)." K" at screen X(2.95 + 0.52*(i-1)), screen Y(2.66) left offset 0.8,0 \
+    set label 10+i word(Tlist, i)." K" at screen X(2.78 + 0.55*(i-1)), screen Y(2.62) left offset 0.8,0 \
         point pt 7 ps 0.6*psf lc rgb colour(i)
   }
   plot for [i=1:nT] sels(word(Tlist, i), "1") using 2:(100*$4) with linespoints lw 2 pt 7 ps 0.45*psf lc rgb colour(i) notitle, \
@@ -125,21 +135,31 @@ do for [fmt in "pdf png"] {
   unset label 3
   unset key
 
-  # ---------------- (c): effect of the coupling, mask by mask ----------------
-  set lmargin at screen X(4.88)
-  set rmargin at screen X(6.60)
+  # ---------------- (c): effect of the coupling, mask by mask, 4 wires x 8 nodes ----------------
+  set lmargin at screen X(pl(3))
+  set rmargin at screen X(pl(3) + pw)
   set xrange [7:700]
-  set yrange [*:*]
-  set xtics ("10" 10, "20" 20, "50" 50, "100" 100, "200" 200, "500" 500)
-  set ytics 2
-  set mytics 2
+  set yrange [-6:3]
+  set xtics ("10" 10, "30" 30, "100" 100, "300" 300)
+  set ytics 1
+  set mytics 1
   set xlabel "nanowire separation g (nm)" offset 0,0.3
-  set ylabel "coupled − uncoupled (points)" offset 1.2,0
-  set label 1 "(c)" at graph 0, graph 1.04 left
+  set ylabel "coupled − uncoupled (points)" offset 0.3,0
+  set label 1 "(c) 4 wires × 8 nodes" at graph 0, graph 1.05 left
   set arrow 1 from 7, 0 to 700, 0 nohead lc rgb cref lw 1
   plot for [k=1:3] sels(word(Tc, k), "1") using ($2*shift(k)):(100*$8) with lines lw 1.5 lc rgb colour(ic(k)) notitle, \
-       for [k=1:3] sels(word(Tc, k), "1") using ($2*shift(k)):(100*$8):(100*$9) with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(ic(k)) notitle, \
+       for [k=1:3] sels(word(Tc, k), "1") using ($2*shift(k)):(100*$8):(100*$9/nse) with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(ic(k)) notitle, \
        for [k=1:3] sels(word(Tc, k), "1") using ($2*shift(k)):(100*$8) with points pt 7 ps 0.5*psf lc rgb colour(ic(k)) notitle
+  unset label 1
+
+  # ---------------- (d): effect of the coupling, 12 wires x 4 nodes ----------------
+  set lmargin at screen X(pl(4))
+  set rmargin at screen X(pl(4) + pw)
+  unset ylabel                   # shared with (c)
+  set label 1 "(d) 12 wires × 4 nodes" at graph 0, graph 1.05 left
+  plot for [k=1:3] sel12(word(Tc, k), "1") using ($2*shift(k)):(100*$8) with lines lw 1.5 lc rgb colour(ic(k)) notitle, \
+       for [k=1:3] sel12(word(Tc, k), "1") using ($2*shift(k)):(100*$8):(100*$9/nse) with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(ic(k)) notitle, \
+       for [k=1:3] sel12(word(Tc, k), "1") using ($2*shift(k)):(100*$8) with points pt 7 ps 0.5*psf lc rgb colour(ic(k)) notitle
   unset arrow
   unset label
   unset logscale x

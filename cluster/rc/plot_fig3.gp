@@ -144,7 +144,7 @@ do for [fmt in "pdf png"] {
   set ytics 1
   set mytics 1
   set xlabel "nanowire separation g (nm)" offset 0,0.3
-  set ylabel "coupled − uncoupled (points)" offset 0.3,0
+  set ylabel "Δ test accuracy (points)" offset 0.3,0   # coupled minus uncoupled, same mask
   set label 1 "(c) 4 wires × 8 nodes" at graph 0, graph 1.05 left
   set arrow 1 from 7, 0 to 700, 0 nohead lc rgb cref lw 1
   plot for [k=1:3] sels(word(Tc, k), "1") using ($2*shift(k)):(100*$8) with lines lw 1.5 lc rgb colour(ic(k)) notitle, \
@@ -155,7 +155,7 @@ do for [fmt in "pdf png"] {
   # ---------------- (d): effect of the coupling, 12 wires x 4 nodes ----------------
   set lmargin at screen X(pl(4))
   set rmargin at screen X(pl(4) + pw)
-  unset ylabel                   # shared with (c)
+  set ylabel "Δ test accuracy (points)" offset 0.3,0   # same quantity as (c)
   set label 1 "(d) 12 wires × 4 nodes" at graph 0, graph 1.05 left
   plot for [k=1:3] sel12(word(Tc, k), "1") using ($2*shift(k)):(100*$8) with lines lw 1.5 lc rgb colour(ic(k)) notitle, \
        for [k=1:3] sel12(word(Tc, k), "1") using ($2*shift(k)):(100*$8):(100*$9/nse) with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(ic(k)) notitle, \

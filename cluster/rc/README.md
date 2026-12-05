@@ -194,3 +194,13 @@ With mask none the older sequential input of the 64 x 16 spectrogram is used ins
 Local tests on 400 utterances (first 10 per digit and speaker, 200 for testing), 4 wires x 16 nodes,
 0 K: 98.0 % (300 K: 85.0 %); the readout on the MFCC alone gives 94.5 %. With the 64 x 16 spectrogram
 the reservoir stayed below the readout on the spectrogram alone (81.5 % against 85.5 %).
+
+## Fixed budget of 480 nodes (scan_budget480.sh)
+
+480 virtual nodes divided among 1 to 120 wires (480/N nodes per wire, a multiple of 4), task 1 (series
+N480) and random input (series memw480), coupled and uncoupled, 0-300 K, 10 masks (1920 runs). This is
+the analogue of Fig. 4(a) and (d) (48 and 40 nodes in total) at the size of the 120-wire reservoirs.
+
+    bash scan_budget480.sh 2e12 3e12                     # -> budget480.txt
+    nohup bash run_local.sh budget480.txt > budget480.log 2>&1 &
+    bash collect_rc.sh budget480; bash mean_rc.sh budget480_results.tsv > budget480_mean.txt

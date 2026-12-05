@@ -191,6 +191,18 @@ With mask none the older sequential input of the 64 x 16 spectrogram is used ins
     nohup bash run_local.sh spoken.txt > spoken.log 2>&1 &
     bash collect_rc.sh spoken; bash mean_rc.sh spoken_results.tsv > spoken_mean.txt
 
+Every run also writes spoken_predictions.data: for each test utterance its line in the input file, the
+digit and the predicted digit (for the confusion matrix). Lines 1-500 of the input file are Jackson,
+501-1000 Nicolas, 1001-1500 Theo, 1501-2000 Yweweler.
+
+For the figure of one utterance through the reservoir, the same configuration as two runs of the scan
+(4 wires x 16 nodes, coupled at 50 nm, mask 1, 0 and 300 K; same seed, so the same results), with all
+node inputs (Spoken_inputs.out) and DW positions (Spoken_states.out) saved, about 40 MB per run:
+
+    echo "spk_states_T0_N4_c1_s1 spoken 4 16 0 50e-9 1 2e12 3e12 1 binary" > spoken_states.txt
+    echo "spk_states_T300_N4_c1_s1 spoken 4 16 300 50e-9 1 2e12 3e12 1 binary" >> spoken_states.txt
+    SAVE_STATES=1 nohup bash run_local.sh spoken_states.txt > spoken_states.log 2>&1 &
+
 Local tests on 400 utterances (first 10 per digit and speaker, 200 for testing), 4 wires x 16 nodes,
 0 K: 98.0 % (300 K: 85.0 %); the readout on the MFCC alone gives 94.5 %. With the 64 x 16 spectrogram
 the reservoir stayed below the readout on the spectrogram alone (81.5 % against 85.5 %).

@@ -774,6 +774,7 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
 
 
         int spoken_standardize = 1;    // rc_input key standardize: z-score every feature on the training set before ridge
+        int spoken_save_inputs = 0;    // rc_input key save_states: also write the masked node inputs (Spoken_inputs.out)
 
         // Training rows of the spoken-digit split: for every digit, within each block of split_block
         // consecutive utterances of that digit, the first half trains (the same rule as spoken_readout).
@@ -843,6 +844,16 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
             ridge_predict( Pte, Ste, Weights);
             Ntrain_ok = ridge_ncorrect( Ptr, Ytr);
             int Ntest_ok = ridge_ncorrect( Pte, Yte);
+            // digit and predicted digit (largest of the ten outputs) of every test utterance; the utterance
+            // is its line in the input file (1, 2, ...), so the speaker can be found from the file order
+            std::ofstream pr("spoken_predictions.data");
+            pr << "#utterance\tdigit\tpredicted" << std::endl;
+            for( int i = 0; i < Pte.size(0); i++){
+                int pind = 0;
+                for( int j = 1; j < Pte.size(1); j++) if( Pte(i,j) > Pte(i,pind)) pind = j;
+                pr << itest[i] + 1 << "\t" << int(sp_sig(itest[i],lab)) << "\t" << pind << "\n";
+            }
+            pr.close();
             Ntrain = itrain.size();
             Ntest = itest.size();
             std::cout << "Training: " << Ntrain_ok << " correct out of " << Ntrain << std::endl;
@@ -996,6 +1007,13 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
                 for( int u = 0; u < Nu; u++) for( int t = 0; t < Nt; t++)
                     U(u, t*Nq + q) = std::min( 1.0, std::max( 0.0, 0.5 + (U(u, t*Nq + q) - m)/(6.0*sd)));
             }
+            if( spoken_save_inputs){       // node inputs in [0,1], same columns as Spoken_states.out, then the digit
+                std::ofstream ui("Spoken_inputs.out");
+                for( int u = 0; u < Nu; u++){
+                    for( int c = 0; c < Nt*Nq; c++) ui << U(u,c) << " ";
+                    ui << sp_sig(u, sp_sig.size(1)-1) << "\n";
+                }
+            }
             std::vector<double> x_start = stor::x_coord, phi_start = stor::phi_coord;
             std::vector<double> acc( Nw, 0.0);
             X.assign( Nu, Nt*Nq, 0.0);
@@ -1045,6 +1063,7 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
             int Nb = rc_inputs.get<int>("bands", 64);
             int Nt = rc_inputs.get<int>("steps", 16);
             spoken_standardize = rc_inputs.get<int>("standardize", 1);
+            spoken_save_inputs = save_states;
             read_cv_settings( rc_inputs);
 
             input_mode = 1;

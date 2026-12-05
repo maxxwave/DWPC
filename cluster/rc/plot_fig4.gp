@@ -12,7 +12,8 @@
 #                      bash mean_rc.sh nwires_results.tsv wires120_results.tsv > nwires_mean.txt)
 #   memory_mean.txt   (bash collect_rc.sh memory; bash mean_rc.sh memory_results.tsv wires120_results.tsv > memory_mean.txt)
 # Usage:  gnuplot plot_fig4.gp     ->  fig4.pdf and fig4.png (600 dpi)
-# Rules of AIP Publishing: two columns at most 6.69 in wide, lettering at least 8 pt, lines at least 0.5 pt.
+# Rules of IOP Publishing for figures: final width 15 cm (5.91 in) for a full-width figure, text 8-12 pt
+# at the final size. Layout: 2 x 2 panels, (a) (b) on top, (c) (d) below; Helvetica 8 pt, lines >= 0.5 pt.
 
 nw  = "nwires_mean.txt"
 mem = "memory_mean.txt"
@@ -30,24 +31,25 @@ Tlist = "0 100 200 300"
 colour(i) = word("#9dc8f7 #338ced #1b64be #0f4a96", i)
 cref = "#888888"
 
-# page geometry in inches
-W = 6.69
-H = 2.85
+# page geometry in inches (15 cm wide, 2 x 2 panels; the same as Fig. 3)
+W = 5.91
+H = 4.95
 X(x) = x / W
 Y(y) = y / H
-yb = 0.45             # bottom of the plots
-yt = 2.28             # top of the plots
-pl(k) = 0.46 + 1.645*(k - 1)   # left edge of panel k
-pw = 1.20                      # width of a panel
+pl(k) = ((k - 1) % 2 == 0) ? 0.52 : 3.42   # left edge of panel k: (a), (c) left; (b), (d) right
+pw = 2.36                                  # width of a panel
+pb(k) = (k <= 2) ? 2.80 : 0.42             # bottom edge of panel k: (a), (b) top row; (c), (d) bottom row
+ph = 1.62                                  # height of a panel
+panel(k) = sprintf("set lmargin at screen %f; set rmargin at screen %f; set bmargin at screen %f; set tmargin at screen %f", \
+                   X(pl(k)), X(pl(k) + pw), Y(pb(k)), Y(pb(k) + ph))
+yl = 4.80                                  # height of the legend row
 
 set encoding utf8
 do for [fmt in "pdf png"] {
   if (fmt eq "pdf") { set terminal pdfcairo size W*1in, H*1in font "Helvetica,8" lw 1; psf = 1 }
-  if (fmt eq "png") { set terminal pngcairo size 4014, 1710 font "Helvetica,48" lw 6; psf = 6 }   # 600 dpi
+  if (fmt eq "png") { set terminal pngcairo size int(W*600), int(H*600) font "Helvetica,48" lw 6; psf = 6 }   # 600 dpi
   set output out.".".fmt
   set multiplot
-  set bmargin at screen Y(yb)
-  set tmargin at screen Y(yt)
   set logscale x
   set tics out nomirror scale 0.5
   set grid ytics lc rgb "#e0e0e0" lw 1
@@ -55,19 +57,18 @@ do for [fmt in "pdf png"] {
 
   # legend, one row above the panels: temperatures, then coupled / uncoupled
   do for [i=1:4] {
-    set label 10+i word(Tlist, i)." K" at screen X(0.60 + 0.62*(i-1)), screen Y(2.72) left offset 0.8,0 \
+    set label 10+i word(Tlist, i)." K" at screen X(0.52 + 0.60*(i-1)), screen Y(yl) left offset 0.8,0 \
         point pt 7 ps 0.6*psf lc rgb colour(i)
   }
-  set arrow 21 from screen X(3.30), screen Y(2.72) to screen X(3.52), screen Y(2.72) nohead lw 2 dt 1 lc rgb "#555555"
-  set label 21 "" at screen X(3.41), screen Y(2.72) point pt 7 ps 0.6*psf lc rgb "#555555"
-  set label 22 "coupled (g = 50 nm)" at screen X(3.58), screen Y(2.72) left
-  set arrow 22 from screen X(4.95), screen Y(2.72) to screen X(5.17), screen Y(2.72) nohead lw 2 dt 2 lc rgb "#555555"
-  set label 23 "" at screen X(5.06), screen Y(2.72) point pt 6 ps 0.7*psf lc rgb "#555555"
-  set label 24 "uncoupled" at screen X(5.23), screen Y(2.72) left
+  set arrow 21 from screen X(3.00), screen Y(yl) to screen X(3.22), screen Y(yl) nohead lw 2 dt 1 lc rgb "#555555"
+  set label 21 "" at screen X(3.11), screen Y(yl) point pt 7 ps 0.6*psf lc rgb "#555555"
+  set label 22 "coupled (g = 50 nm)" at screen X(3.28), screen Y(yl) left
+  set arrow 22 from screen X(4.60), screen Y(yl) to screen X(4.82), screen Y(yl) nohead lw 2 dt 2 lc rgb "#555555"
+  set label 23 "" at screen X(4.71), screen Y(yl) point pt 6 ps 0.7*psf lc rgb "#555555"
+  set label 24 "uncoupled" at screen X(4.88), screen Y(yl) left
 
   # ---------------- (a): accuracy, 48 nodes in total ----------------
-  set lmargin at screen X(pl(1))
-  set rmargin at screen X(pl(1) + pw)
+  eval panel(1)
   set xrange [0.8:15]
   set xtics ("1" 1, "2" 2, "3" 3, "4" 4, "6" 6, "12" 12)
   set yrange [80:101]
@@ -83,8 +84,7 @@ do for [fmt in "pdf png"] {
   unset label
 
   # ---------------- (b): accuracy, 12 nodes per wire ----------------
-  set lmargin at screen X(pl(2))
-  set rmargin at screen X(pl(2) + pw)
+  eval panel(2)
   set xrange [0.8:150]
   set xtics ("1" 1, "4" 4, "16" 16, "64" 64)
   set xtics add ("" 2 1, "" 8 1, "" 32 1, "" 120 1)
@@ -99,8 +99,7 @@ do for [fmt in "pdf png"] {
   unset label
 
   # ---------------- (c): memory capacity vs separation ----------------
-  set lmargin at screen X(pl(3))
-  set rmargin at screen X(pl(3) + pw)
+  eval panel(3)
   set xrange [7:700]
   set xtics ("10" 10, "30" 30, "100" 100, "300" 300)
   set yrange [0:1.3]
@@ -113,8 +112,7 @@ do for [fmt in "pdf png"] {
   unset label
 
   # ---------------- (d): memory capacity, 40 nodes in total ----------------
-  set lmargin at screen X(pl(4))
-  set rmargin at screen X(pl(4) + pw)
+  eval panel(4)
   set xrange [0.8:13]
   set xtics ("1" 1, "2" 2, "5" 5, "10" 10)
   set yrange [0:2]

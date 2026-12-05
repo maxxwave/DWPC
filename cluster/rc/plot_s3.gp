@@ -1,4 +1,4 @@
-# Figure S3 of the supplementary material (two columns): 4 virtual nodes per wire, 1 to 120 wires,
+# Figure S3 of the supplementary material (full width): 4 virtual nodes per wire, 1 to 120 wires,
 # at the working point (J0 = 2e12, dJ = 3e12; coupled wires at g = 50 nm).
 #  (a) test accuracy, task 1                    [nwires, series V4]
 #  (b) memory capacity, random input            [memory, series memv4]
@@ -10,7 +10,8 @@
 #   nwires_mean.txt   (bash mean_rc.sh nwires_results.tsv wires120_results.tsv > nwires_mean.txt)
 #   memory_mean.txt   (bash mean_rc.sh memory_results.tsv wires120_results.tsv > memory_mean.txt)
 # Usage:  gnuplot plot_s3.gp     ->  figS3.pdf and figS3.png (600 dpi)
-# Rules of AIP Publishing: two columns at most 6.69 in wide, lettering at least 8 pt, lines at least 0.5 pt.
+# Rules of IOP Publishing for figures: final width 15 cm (5.91 in) for a full-width figure, text 8-12 pt
+# at the final size. Three panels in a row; Helvetica 8 pt, lines >= 0.5 pt.
 
 nw  = "nwires_mean.txt"
 mem = "memory_mean.txt"
@@ -29,20 +30,21 @@ colour(i) = word("#9dc8f7 #338ced #1b64be #0f4a96", i)
 cref = "#888888"
 sh = 1.04             # the uncoupled points are shifted a little to the right, so the error bars do not overlap
 
-# page geometry in inches
-W = 6.69
-H = 2.85
+# page geometry in inches (15 cm wide, three panels in a row)
+W = 5.91
+H = 2.80
 X(x) = x / W
 Y(y) = y / H
 yb = 0.45             # bottom of the plots
-yt = 2.28             # top of the plots
-pl(k) = 0.50 + 2.17*(k - 1)    # left edge of panel k
-pw = 1.70                      # width of a panel
+yt = 2.20             # top of the plots
+pl(k) = 0.50 + 1.90*(k - 1)    # left edge of panel k
+pw = 1.42                      # width of a panel
+yl = 2.62                      # height of the legend row
 
 set encoding utf8
 do for [fmt in "pdf png"] {
   if (fmt eq "pdf") { set terminal pdfcairo size W*1in, H*1in font "Helvetica,8" lw 1; psf = 1 }
-  if (fmt eq "png") { set terminal pngcairo size 4014, 1710 font "Helvetica,48" lw 6; psf = 6 }   # 600 dpi
+  if (fmt eq "png") { set terminal pngcairo size int(W*600), int(H*600) font "Helvetica,48" lw 6; psf = 6 }   # 600 dpi
   set output out.".".fmt
   set multiplot
   set bmargin at screen Y(yb)
@@ -58,15 +60,15 @@ do for [fmt in "pdf png"] {
 
   # legend, one row above the panels: temperatures, then coupled / uncoupled
   do for [i=1:4] {
-    set label 10+i word(Tlist, i)." K" at screen X(0.60 + 0.62*(i-1)), screen Y(2.72) left offset 0.8,0 \
+    set label 10+i word(Tlist, i)." K" at screen X(0.50 + 0.58*(i-1)), screen Y(yl) left offset 0.8,0 \
         point pt 7 ps 0.6*psf lc rgb colour(i)
   }
-  set arrow 21 from screen X(3.30), screen Y(2.72) to screen X(3.52), screen Y(2.72) nohead lw 2 dt 1 lc rgb "#555555"
-  set label 21 "" at screen X(3.41), screen Y(2.72) point pt 7 ps 0.6*psf lc rgb "#555555"
-  set label 22 "coupled (g = 50 nm)" at screen X(3.58), screen Y(2.72) left
-  set arrow 22 from screen X(4.95), screen Y(2.72) to screen X(5.17), screen Y(2.72) nohead lw 2 dt 2 lc rgb "#555555"
-  set label 23 "" at screen X(5.06), screen Y(2.72) point pt 6 ps 0.7*psf lc rgb "#555555"
-  set label 24 "uncoupled" at screen X(5.23), screen Y(2.72) left
+  set arrow 21 from screen X(2.95), screen Y(yl) to screen X(3.17), screen Y(yl) nohead lw 2 dt 1 lc rgb "#555555"
+  set label 21 "" at screen X(3.06), screen Y(yl) point pt 7 ps 0.6*psf lc rgb "#555555"
+  set label 22 "coupled (g = 50 nm)" at screen X(3.23), screen Y(yl) left
+  set arrow 22 from screen X(4.55), screen Y(yl) to screen X(4.77), screen Y(yl) nohead lw 2 dt 2 lc rgb "#555555"
+  set label 23 "" at screen X(4.66), screen Y(yl) point pt 6 ps 0.7*psf lc rgb "#555555"
+  set label 24 "uncoupled" at screen X(4.83), screen Y(yl) left
 
   # ---------------- (a): accuracy, 4 nodes per wire ----------------
   set lmargin at screen X(pl(1))

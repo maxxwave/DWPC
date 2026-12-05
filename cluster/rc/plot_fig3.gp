@@ -15,9 +15,9 @@
 #   sep12_mean.txt               (bash mean_separation.sh sep12_results.tsv > sep12_mean.txt)
 # Usage:  gnuplot plot_fig3.gp     ->  fig3.pdf and fig3.png (600 dpi)
 #
-# Rules of AIP Publishing for figures: two columns at most 6.69 in wide, all lettering at least 8 pt,
-# lines at least 0.5 pt (lw 1 here). Style of all figures of the article: final size (no scaling in
-# LaTeX), Helvetica 8 pt, temperature from light blue (0 K) to dark blue (300 K), coupled = filled
+# Rules of IOP Publishing for figures: final width 15 cm (5.91 in) for a full-width figure and 8.5 cm
+# for a small one, text 8-12 pt at the final size. Layout: 2 x 2 panels, (a) (b) on top, (c) (d) below.
+# Style of all figures of the article: final size (no scaling in LaTeX), Helvetica 8 pt, lines >= 0.5 pt, temperature from light blue (0 K) to dark blue (300 K), coupled = filled
 # symbol and solid line, uncoupled = open symbol and dashed line, grey reference lines: 94.7 % dashed,
 # 42.5 % dash-dot.
 
@@ -48,32 +48,31 @@ Tc = "100 200 300"            # temperatures shown in (c)
 shift(k) = 1.07**(k - 2)      # small sideways shift of the points of the k-th temperature in (c)
 ic(k) = 1 + int(word(Tc, k))/50   # its colour index
 
-# page geometry in inches
-W = 6.69
-H = 2.80
+# page geometry in inches (15 cm wide, 2 x 2 panels)
+W = 5.91
+H = 5.02
 X(x) = x / W
 Y(y) = y / H
-yb = 0.45             # bottom of the plots
-yt = 2.30             # top of the plots
-pl(k) = 0.46 + 1.645*(k - 1)   # left edge of panel k (same layout as Fig. 4)
-pw = 1.20                      # width of a panel
+pl(k) = ((k - 1) % 2 == 0) ? 0.52 : 3.42   # left edge of panel k: (a), (c) left; (b), (d) right
+pw = 2.36                                  # width of a panel
+pb(k) = (k <= 2) ? 2.80 : 0.42             # bottom edge of panel k: (a), (b) top row; (c), (d) bottom row
+ph = 1.62                                  # height of a panel
+panel(k) = sprintf("set lmargin at screen %f; set rmargin at screen %f; set bmargin at screen %f; set tmargin at screen %f", \
+                   X(pl(k)), X(pl(k) + pw), Y(pb(k)), Y(pb(k) + ph))
 
 set encoding utf8
 do for [fmt in "pdf png"] {
   if (fmt eq "pdf") { set terminal pdfcairo size W*1in, H*1in font "Helvetica,8" lw 1; psf = 1 }
-  if (fmt eq "png") { set terminal pngcairo size 4014, 1680 font "Helvetica,48" lw 6; psf = 6 }   # 600 dpi
+  if (fmt eq "png") { set terminal pngcairo size int(W*600), int(H*600) font "Helvetica,48" lw 6; psf = 6 }   # 600 dpi
   set output out.".".fmt
   set multiplot
-  set bmargin at screen Y(yb)
-  set tmargin at screen Y(yt)
   set logscale x
   set tics out nomirror scale 0.5
   set mytics 2
   set grid ytics lc rgb "#e0e0e0" lw 1
 
   # ---------------- (a): best accuracy vs the largest current ----------------
-  set lmargin at screen X(pl(1))
-  set rmargin at screen X(pl(1) + pw)
+  eval panel(1)
   set xrange [0.4:70]
   set yrange [30:105]
   set xtics ("1" 1, "2" 2, "5" 5, "10" 10, "20" 20, "50" 50)
@@ -83,8 +82,8 @@ do for [fmt in "pdf png"] {
   unset key
   # legend of (a), drawn by hand in two columns above the panel
   do for [e=1:4] {
-    ex = (e <= 2) ? 0.46 : 1.55
-    ey = (e % 2 == 1) ? 2.70 : 2.53
+    ex = (e <= 2) ? 0.52 : 1.70
+    ey = (e % 2 == 1) ? 4.90 : 4.74
     ec = (e % 2 == 1) ? cT0 : cT300
     edt = (e <= 2) ? 1 : 2                  # 4 wires: solid line, filled square; 1 wire: dashed, open circle
     ept = (e <= 2) ? 5 : 6
@@ -109,8 +108,7 @@ do for [fmt in "pdf png"] {
   unset label
 
   # ---------------- (b): accuracy vs nanowire separation ----------------
-  set lmargin at screen X(pl(2))
-  set rmargin at screen X(pl(2) + pw)
+  eval panel(2)
   set xrange [7:1500]
   set yrange [70:102]
   set xtics ("10" 10, "30" 30, "100" 100, "300" 300, "off" xoff)
@@ -122,9 +120,9 @@ do for [fmt in "pdf png"] {
   set arrow 1 from 7, 94.7 to 1500, 94.7 nohead dt 2 lc rgb cref lw 1
   set arrow 2 from 750, graph 0 to 750, graph 1 nohead lc rgb "#bbbbbb" lw 1
   set label 3 "no memory" at 9, 96.0 left tc rgb "#555555"
-  # legend of the temperatures, one row above (b), (c) and (d)
+  # legend of the temperatures, two rows above (b)
   do for [i=1:nT] {
-    set label 10+i word(Tlist, i)." K" at screen X(2.78 + 0.55*(i-1)), screen Y(2.62) left offset 0.8,0 \
+    set label 10+i word(Tlist, i)." K" at screen X(3.42 + 0.60*((i-1) % 4)), screen Y(i <= 4 ? 4.90 : 4.74) left offset 0.8,0 \
         point pt 7 ps 0.6*psf lc rgb colour(i)
   }
   plot for [i=1:nT] sels(word(Tlist, i), "1") using 2:(100*$4) with linespoints lw 2 pt 7 ps 0.45*psf lc rgb colour(i) notitle, \
@@ -136,8 +134,7 @@ do for [fmt in "pdf png"] {
   unset key
 
   # ---------------- (c): effect of the coupling, mask by mask, 4 wires x 8 nodes ----------------
-  set lmargin at screen X(pl(3))
-  set rmargin at screen X(pl(3) + pw)
+  eval panel(3)
   set xrange [7:700]
   set yrange [-6:3]
   set xtics ("10" 10, "30" 30, "100" 100, "300" 300)
@@ -153,8 +150,7 @@ do for [fmt in "pdf png"] {
   unset label 1
 
   # ---------------- (d): effect of the coupling, 12 wires x 4 nodes ----------------
-  set lmargin at screen X(pl(4))
-  set rmargin at screen X(pl(4) + pw)
+  eval panel(4)
   set ylabel "Δ test accuracy (points)" offset 0.3,0   # same quantity as (c)
   set label 1 "(d) 12 wires × 4 nodes" at graph 0, graph 1.05 left
   plot for [k=1:3] sel12(word(Tc, k), "1") using ($2*shift(k)):(100*$8) with lines lw 1.5 lc rgb colour(ic(k)) notitle, \

@@ -91,7 +91,7 @@ do for [fmt in "pdf png"] {
   set yrange [65:101]
   set ytics 5
   set label 1 "(b) 12 nodes per wire" at graph 0, graph 1.05 left
-  set arrow 1 from 0.8, 94.7 to 20, 94.7 nohead dt 2 lc rgb cref lw 1
+  set arrow 1 from 0.8, 94.7 to 150, 94.7 nohead dt 2 lc rgb cref lw 1
   plot sel(nw, "V12", "300", "1") using 3:(100*$9):(100*$10) with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(4), \
        for [i=1:4] sel(nw, "V12", word(Tlist, i), "1") using 3:(100*$9) with linespoints lw 1.5 dt 1 pt 7 ps 0.45*psf lc rgb colour(i), \
        for [i=1:4] sel(nw, "V12", word(Tlist, i), "0") using 3:(100*$9) with linespoints lw 1.5 dt 2 pt 6 ps 0.55*psf lc rgb colour(i)

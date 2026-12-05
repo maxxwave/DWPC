@@ -75,7 +75,7 @@ do for [fmt in "pdf png"] {
   set ytics 10
   set ylabel "test accuracy (%)" offset 1.4,0
   set label 1 "(a) task 1" at graph 0, graph 1.05 left
-  set arrow 1 from 0.8, 94.7 to 30, 94.7 nohead dt 2 lc rgb cref lw 1
+  set arrow 1 from 0.8, 94.7 to 150, 94.7 nohead dt 2 lc rgb cref lw 1
   plot sel(nw, "V4", "300", "1") using 3:(100*$9):(100*$10) with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(4), \
        sel(nw, "V4", "300", "0") using ($3*sh):(100*$9):(100*$10) with yerrorbars lw 1 pt 6 ps 0 lc rgb colour(4), \
        for [i=1:4] sel(nw, "V4", word(Tlist, i), "1") using 3:(100*$9) with linespoints lw 1.5 dt 1 pt 7 ps 0.45*psf lc rgb colour(i), \

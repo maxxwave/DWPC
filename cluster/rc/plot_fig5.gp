@@ -1,8 +1,8 @@
 # Figure 5 of the article (full width): spoken digits (FSDD, 4 speakers, MFCC 13 x 16 with a random binary mask).
 #  top row, one test utterance (Jackson) through the reservoir of 4 coupled wires x 16 nodes (mask 1):
 #   (a) its MFCC, every coefficient standardised over the training utterances
-#   (b) the masked node inputs u' (0 to 1), 64 nodes = 4 wires x 16 nodes, one row per node
-#   (c), (d) DW displacement from the bottom of its well at the end of every node, at 0 K and 300 K
+#   (b) the masked node inputs u' (0 to 1, amplitude of the current pulse), 64 nodes = 4 wires x 16 nodes, one row per node
+#   (c), (d) DW displacement Delta x from the bottom of its well at the end of every node (nm), at 0 K and 300 K
 #  bottom row:
 #   (e), (f) confusion matrices, 4 wires coupled, the 3 masks together (300 test utterances per digit), 0 K and 300 K
 #   (g) test accuracy vs number of wires (64 nodes in total), mean of the 3 masks; time per utterance on the top axis
@@ -79,27 +79,29 @@ do for [fmt in "pdf png"] {
   set cbrange [0:1]
   set cbtics 0.5
   unset cblabel
+  set label 2 "u′" at screen X(2.10 + pw + 0.08), screen Y(yt + ht + 0.0875) center   # colour bar title
   set yrange [0.5:64.5]
   set ytics ("1" 8.5, "2" 24.5, "3" 40.5, "4" 56.5) scale 0
   set ylabel "wire" offset 0.2,0
   do for [k=1:3] { set arrow k from 0.5, 16*k + 0.5 to 16.5, 16*k + 0.5 nohead lw 0.75 lc rgb "#444444" front }
-  set label 1 "(b) node input u′" at graph 0, graph 1.07 left
+  set label 1 "(b) node inputs" at graph 0, graph 1.07 left
   plot "fig5_inputs.dat" matrix using ($1 + 1):($2 + 1):3 with image
   unset label
 
   # ---------------- (c), (d) DW displacement from the bottom of the well ----------------
   set palette defined (-5 "#5e3c99", 0 "#f7f7f7", 5 "#e66101")
   set cbrange [-5:5]
-  set cbtics 2.5
+  set cbtics 2
   set ytics ("" 8.5, "" 24.5, "" 40.5, "" 56.5) scale 0
   unset ylabel
   eval margins(3.45, pw, yt, ht)
   unset colorbox
-  set label 1 "(c) Δx at 0 K (nm)" at graph 0, graph 1.07 left
+  set label 1 "(c) DW, 0 K" at graph 0, graph 1.07 left
   plot "fig5_dx_T0.dat" matrix using ($1 + 1):($2 + 1):3 with image
   eval margins(4.50, pw, yt, ht)
   eval cbox(4.50 + pw + 0.05, yt, ht)
-  set label 1 "(d) Δx at 300 K (nm)" at graph 0, graph 1.07 left
+  set label 1 "(d) DW, 300 K" at graph 0, graph 1.07 left
+  set label 2 "Δx (nm)" at screen X(4.50 + pw + 0.02), screen Y(yt + ht + 0.0875) left   # colour bar title
   plot "fig5_dx_T300.dat" matrix using ($1 + 1):($2 + 1):3 with image
   unset label
   unset arrow

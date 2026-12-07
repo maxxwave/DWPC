@@ -1,0 +1,39 @@
+// Stray field of one head-to-head transverse DW in a Ni nanowire, for the validation of the coupling
+// model of the article (Eq. 4, point charge q = 2 Ms S at the DW centre).
+// One wire, no notches, relaxed at 0 K. MuMax3 computes the magnetostatic field B_demag in every cell
+// of the box, also outside the wire: the field along x on a line parallel to the wire, at centre-to-centre
+// distance d, is the field that a DW in a neighbouring wire at distance d would feel, as a function of
+// xi = x - x_DW. The box extends 370 nm beside the wire axis, so one run gives all separations
+// g = d - w up to about 300 nm. The transverse dipole moment of the DW (m_y of the article) follows from m.
+//
+// Parameters as in the article: Ms = 470 kA/m, A = 11 pJ/m, w = 60 nm, t = 10 nm.
+// The wire is 2 um long (instead of 500 nm) so that the charges at its ends are far from the DW.
+// Output (folder stray_field.out): m000000.ovf, B_demag000000.ovf, table.txt
+// Run:  mumax3 stray_field.mx3        (about a minute on a GPU)
+
+w := 60e-9           // wire width
+t := 10e-9           // wire thickness
+L := 2000e-9         // wire length
+cs := 2.5e-9         // cell size in the plane (exchange length of Ni ~ 9 nm)
+
+SetGridSize(1024, 160, 1)          // box 2560 x 400 nm, one cell through the thickness
+SetCellSize(cs, cs, t)
+
+// wire along x, at the bottom edge of the box (axis at y = -170 nm)
+y0 := -200e-9 + w/2
+SetGeom(cuboid(L, w, t).transl(0, y0, 0))
+
+Msat = 470e3
+Aex = 1.1e-11
+alpha = 0.5
+
+OutputFormat = OVF2_TEXT
+
+// head-to-head DW at x = 0: +x on the left, -x on the right, transverse core along +y
+m = TwoDomain(1, 0, 0, 0, 1, 0, -1, 0, 0)
+relax()
+
+save(m)
+save(B_demag)
+tablesave()
+print("wire axis at y =", y0, " average m over the wire:", m.average())

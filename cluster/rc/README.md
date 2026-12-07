@@ -26,7 +26,8 @@ One input sample (Nv nodes x 0.5 ns) must last a whole number of periods of the 
 | `best_vs_current.sh` | best accuracy for each limit of the current density |
 | `plot_map.gp`, `plot_best_vs_current.gp`, `plot_N_current.gp`, `plot_separation.gp`, `plot_nopin.gp` | figures (pdf and png) |
 | `plot_fig3.gp` | Fig. 3 of the article: best accuracy vs current, accuracy vs separation, effect of the coupling for 4x8 and 12x4 wires |
-| `plot_fig4.gp` | Fig. 4 of the article: accuracy vs number of wires (N48, V12), memory capacity vs separation and vs number of wires |
+| `plot_fig4.gp` | Fig. 4 of the article (2 x 3): accuracy vs number of wires for 480 nodes in total (N480), 12 (V12) and 4 (V4) nodes per wire; memory capacity vs separation; memory capacity and D_eff for 480 nodes in total (memw480) |
+| `plot_fig4_small.gp` | the former Fig. 4: 48 and 40 nodes in total (N48, memw), kept for the supplementary |
 | `plot_s3.gp` | Fig. S3 of the supplementary: 4 nodes per wire (V4, memv4), accuracy, memory capacity and D_eff vs number of wires |
 | `prep_fig5.sh`, `plot_fig5.gp` | Fig. 5 of the article: spoken digits, one utterance through the reservoir, confusion matrices, accuracy vs number of wires |
 
@@ -235,3 +236,4 @@ the analogue of Fig. 4(a) and (d) (48 and 40 nodes in total) at the size of the 
     bash scan_budget480.sh 2e12 3e12                     # -> budget480.txt
     nohup bash run_local.sh budget480.txt > budget480.log 2>&1 &
     bash collect_rc.sh budget480; bash mean_rc.sh budget480_results.tsv > budget480_mean.txt
+    gnuplot plot_fig4.gp                                 # Fig. 4 (needs nwires_mean.txt and memory_mean.txt too)

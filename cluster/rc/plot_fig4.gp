@@ -117,7 +117,7 @@ do for [fmt in "pdf png"] {
     eval panel(k)
     c = (k == 5) ? 12 : 18             # column of the mean (the standard deviation is the next one)
     if (k == 5) { set yrange [0:2.8]; set ytics 0.5; set ylabel "memory capacity" offset 1.4,0 }
-    if (k == 6) { set yrange [0:7]; set ytics 1; set ylabel "effective dimension D_{eff}" offset 1.4,0 }
+    if (k == 6) { set yrange [0:9]; set ytics 2; set ylabel "effective dimension D_{eff}" offset 1.4,0 }
     set label 1 ((k == 5) ? "(e) 480 nodes in total" : "(f) 480 nodes in total") at graph 0, graph 1.06 left
     plot sel(bud, "memw480", "300", "1") using 3:c:c+1 with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(4), \
          for [i=1:4] sel(bud, "memw480", word(Tlist, i), "1") using 3:c with linespoints lw 1.5 dt 1 pt 7 ps 0.45*psf lc rgb colour(i), \

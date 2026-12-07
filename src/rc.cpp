@@ -185,10 +185,60 @@ namespace reservoir{
             extern int dgelss_( int*, int*, int*, double*, int*, double*, int*, double*, double*, int*, double*, int*, int*);
         }
 
+    // Ridge regression in the dual form, for more features than twice the number of rows (samples):
+    // W^T = S^T (S S^T + lambda^2 I)^-1 Y, which is identical to the primal form
+    // W^T = (S^T S + lambda^2 I)^-1 S^T Y, but solves a (rows x rows) system instead of a (features x features) one.
+    void linear_regression2_dual( const int Nout, array_t<2,double> &Weights, array_t<2,double> &S, array_t<2,double> &input_y, double regression_factor)
+    {
+        int n = S.size(0);          // rows (samples)
+        int N = S.size(1);          // features
+        Weights.assign(Nout, N, 0.0);
+
+        array_t<2,double> K;        // S S^T + lambda^2 I (symmetric, n x n)
+        K.assign( n, n, 0.0);
+        for( int a = 0; a < n; a++)
+            for( int b = a; b < n; b++){
+                double sum = 0.0;
+                for( int k = 0; k < N; k++) sum += S(a,k) * S(b,k);
+                K(a,b) = sum;
+                K(b,a) = sum;
+            }
+        for( int a = 0; a < n; a++) K(a,a) += regression_factor*regression_factor;
+
+        array_t<2,double> A;        // right-hand side Y, stored (Nout x n) so that memory is column-major (n x Nout) for LAPACK
+        A.assign( Nout, n, 0.0);
+        for( int a = 0; a < n; a++)
+            for( int j = 0; j < Nout; j++) A(j,a) = input_y(a,j);
+
+        std::cout << "ridge regression in the dual form: " << n << " x " << n << " system for " << N << " features" << std::endl;
+        int NRHS = Nout, LDA = n, LDB = n, INFO, RANK;
+        double *SV = new double[n];
+        double RCOND = 1e-10;
+        int LWORK = 6*n + NRHS;
+        double *WORK = new double[LWORK];
+        dgelss_( &n, &n, &NRHS, &K(0,0), &LDA, &A(0,0), &LDB, SV, &RCOND, &RANK, WORK, &LWORK, &INFO);
+
+        if( INFO == 0) {
+            // W(j,i) = sum_a A(j,a) S(a,i)
+            for( int j = 0; j < Nout; j++)
+                for( int a = 0; a < n; a++){
+                    double c = A(j,a);
+                    if( c == 0.0) continue;
+                    for( int i = 0; i < N; i++) Weights(j,i) += c * S(a,i);
+                }
+        } else {
+            std::cerr << "Lapack returned INFO != 0: INFO = " << INFO << std::endl;
+        }
+        delete[] SV;
+        delete[] WORK;
+    }
+
     void linear_regression2( const int Nout, array_t<2,double> &Weights, array_t<2,double> &S, array_t<2,double> &input_y, double regression_factor)
     {
 
         int N = S.size(1);
+        // many more features than samples: the dual form gives the same weights much faster
+        if( N > 2*S.size(0)) { linear_regression2_dual( Nout, Weights, S, input_y, regression_factor); return; }
         Weights.assign(Nout, N, 0.0);
 
         array_t<2,double> STS;

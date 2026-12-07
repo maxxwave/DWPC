@@ -190,6 +190,8 @@ features are standardised on the training set before the ridge readout; 50:50 sp
 With mask none the older sequential input of the 64 x 16 spectrogram is used instead.
 
     bash scan_spoken.sh 2e12 3e12                        # 108 runs: 1-16 wires, coupled/uncoupled, 0-300 K, 3 masks
+    bash scan_spoken2.sh 2e12 3e12                       # same table: + 16 nodes per wire with 1-32 wires (spkw, 0 and 300 K, 5 masks)
+                                                         #   and the first scan with 10 masks, also at 25 and 50 K (542 new runs)
     nohup bash run_local.sh spoken.txt > spoken.log 2>&1 &
     bash collect_rc.sh spoken; bash mean_rc.sh spoken_results.tsv > spoken_mean.txt
 

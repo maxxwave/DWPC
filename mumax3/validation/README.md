@@ -18,3 +18,18 @@ MuMax3 points on the pinning profile (a) and on the outward shift vs separation 
 | `two_wires_aligned_gNNN.mx3` | the same with both DWs in the same well: no DW-DW force along x, so any shift is due to the charges at the ends of the neighbouring wire (not in the 1D model) |
 
 `make_inputs.sh` writes the two-wire inputs and `run_all.bat`.
+
+## Second round (8 Dec 2026)
+
+The first sweep (`pinning_profile_Ms470.mx3`) started with the DW at the centre (x = 0), so it gave only the outer side
+of the right well: the wall depinned towards the end of the wire at 21.5-22 mT and the negative sweep then found a
+saturated wire. The two inputs below start with the DW in the right notch and save the middle layer of m at every
+step, so that the position of the wall is known at every field:
+
+| input | what it gives |
+|---|---|
+| `pinning_inner_Ms470.mx3` | field towards the centre (0 to -30 mT): inner side of the well, barrier, field that pushes the DW into the other well |
+| `pinning_outer_Ms470.mx3` | field towards the end of the wire (0 to +25 mT): outer side of the well, depinning field |
+
+Run them in WSL with `mumax3 pinning_inner_Ms470.mx3` and `mumax3 pinning_outer_Ms470.mx3`, then send
+`tar czf pinning_round2.tar.gz pinning_inner_Ms470.out pinning_outer_Ms470.out`.

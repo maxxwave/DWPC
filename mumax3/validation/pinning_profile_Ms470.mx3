@@ -1,6 +1,6 @@
-// Pinning profile of the double-notched Ni wire (the script of the JMMM 2026 paper), with the parameters of the
-// 1D model of the article: Ms = 470 kA/m (instead of 500 kA/m), A = 11 pJ/m, alpha = 0.02. Same grid as in the
-// paper (5 x 1 x 1 nm). The field is raised in steps of 0.5 mT and the wall is relaxed at every step: the DW
+// Pinning profile of the double-notched Ni wire (field sweep as in the JMMM 2026 paper), with the parameters of
+// the 1D model of this article (DWPC, cluster/rc/physics.sh): Ms = 470 kA/m, A = 11 pJ/m, alpha = 0.02,
+// beta = 0.04. Grid 5 x 1 x 1 nm. The field is raised in steps of 0.5 mT and the wall is relaxed at every step: the DW
 // position at each field gives the restoring force of the pinning potential, to be compared with
 // E(x) = A2 x^2 + A4 x^4 of the 1D model (A2 = -7.5803e-4 J/m^2, A4 = 1.3588e11 J/m^4, x* = +-52.81 nm).
 // Output: table.txt (B_ext, ext_dwpos, energies at every field) and m after the first relaxation (for m_y).
@@ -11,7 +11,7 @@ SetCellSize(5e-9, 1e-9, 1e-9)
 
 Msat  = 470e3
 Aex   = 1.1e-11
-Xi    = 0.1          // not used here (no current)
+Xi    = 0.04         // beta of the 1D model (not used here: no current)
 alpha = 0.02
 
 m = TwoDomain(1, 0, 0, 0, 1, 0, -1, 0, 0)

@@ -193,6 +193,7 @@ With mask none the older sequential input of the 64 x 16 spectrogram is used ins
     bash scan_spoken2.sh 2e12 3e12                       # same table: + 16 nodes per wire with 1-32 wires (spkw, 0 and 300 K, 5 masks)
                                                          #   and the first scan with 10 masks, also at 25 and 50 K (542 new runs)
     bash scan_spoken3.sh 2e12 3e12                       # 64 wires x 16 nodes (spkw), 0 and 300 K, coupled and uncoupled, 5 masks (20 runs)
+    bash scan_spoken_dj.sh                               # own table spokendj: 4 coupled wires x 16 nodes, dJ = 1.5-8e12, 0 and 300 K, 4 masks (40 runs)
     nohup bash run_local.sh spoken.txt > spoken.log 2>&1 &
     bash collect_rc.sh spoken; bash mean_rc.sh spoken_results.tsv > spoken_mean.txt
 

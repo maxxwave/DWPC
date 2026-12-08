@@ -6,7 +6,7 @@
 #   fig5_mfcc.dat              13 x 16  MFCC of the example utterance, each coefficient standardised over the training utterances
 #   fig5_inputs.dat            64 x 16  node inputs u' after the mask (0 to 1)
 #   fig5_dx_T0.dat, _T300.dat  64 x 16  DW displacement from the bottom of its well, x - (+-x*), in nm (4 wires x 16 nodes)
-# and the confusion matrices (row: true digit 0-9, column: predicted digit 0-9, in % of the row), 4 wires coupled, 3 masks:
+# and the confusion matrices (row: true digit 0-9, column: predicted digit 0-9, in % of the row), 4 wires coupled, all masks of the scan together:
 #   fig5_conf_T0.dat, fig5_conf_T300.dat
 # and fig5_info.gp (the digit of the example and the test accuracy of the two confusion matrices, read by plot_fig5.gp)
 # Usage:  bash prep_fig5.sh [digit]      (digit of the example utterance, default 6; Jackson, test utterance 26)

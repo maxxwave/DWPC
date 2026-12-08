@@ -211,7 +211,7 @@ Fig. 5 of the article. First the input files of prep_fig5.sh, in this folder: th
 runs (run name in the first column) and, for the example, the first test utterance of Jackson for every
 digit (lines 26, 76, ..., 476; line 1 of the example files = digit 0):
 
-    for d in ~/dwpc_rc/spoken/spk_*; do awk -v r=$(basename $d) 'NR > 1 { print r "\t" $0 }' $d/spoken_predictions.data; done > spoken_predictions_all.tsv
+    for d in ~/dwpc_rc/spoken/spk*; do awk -v r=$(basename $d) 'NR > 1 { print r "\t" $0 }' $d/spoken_predictions.data; done > spoken_predictions_all.tsv
     awk 'NR <= 500 && NR % 50 == 26' ../../spoken_digit_files/fsdd4_mfcc13x16.data > example_mfcc.txt
     awk 'NR <= 500 && NR % 50 == 26' ~/dwpc_rc/spoken_states/spk_states_T0_N4_c1_s1/Spoken_inputs.out > example_inputs.txt
     awk 'NR <= 500 && NR % 50 == 26' ~/dwpc_rc/spoken_states/spk_states_T0_N4_c1_s1/Spoken_states.out > example_states_T0.txt
@@ -222,8 +222,9 @@ then (digit of the example as argument, default 6):
     bash prep_fig5.sh 6                                  # -> fig5_*.dat and fig5_info.gp
     gnuplot plot_fig5.gp                                 # -> fig5.pdf and fig5.png (needs spoken_mean.txt too)
 
-Checked on the data of the scan: 4 wires coupled, 3 masks, 96.0 % at 0 K and 83.9 % at 300 K; the most
-frequent error is 6 -> 8 (10.3 % of the sixes at 0 K, 31.0 % at 300 K).
+Checked on the data of the scans (scan_spoken.sh + scan_spoken2.sh): 4 wires coupled, 10 masks, 95.5 % at 0 K
+and 83.8 % at 300 K; the most frequent error is 6 -> 8 (12.4 % of the sixes at 0 K, 28.6 % at 300 K).
+Panel (g) uses the series spkw (16 nodes per wire, 1-32 wires).
 
 Local tests on 400 utterances (first 10 per digit and speaker, 200 for testing), 4 wires x 16 nodes,
 0 K: 98.0 % (300 K: 85.0 %); the readout on the MFCC alone gives 94.5 %. With the 64 x 16 spectrogram

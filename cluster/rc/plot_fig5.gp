@@ -6,7 +6,7 @@
 #  bottom row:
 #   (e) confusion matrix at 300 K, 4 wires coupled, the 10 masks together (1000 test utterances per digit)
 #   (f) test accuracy vs number of wires, 64 nodes in total (series spk, 10 masks); time per utterance on the top axis
-#   (g) test accuracy vs number of wires, 16 nodes per wire (series spkw, 5 masks, 0 and 300 K); nodes per time step on
+#   (g) test accuracy vs 1-64 wires, 16 nodes per wire (series spkw, 5 masks, 0 and 300 K); nodes per time step on
 #       the top axis (one utterance always takes 16 x 16 x 0.5 ns = 128 ns)
 #
 # Input (all in this folder):
@@ -167,10 +167,10 @@ do for [fmt in "pdf png"] {
 
   # ---------------- (g) accuracy vs number of wires, 16 nodes per wire (one utterance always takes 128 ns) ----------------
   eval margins(4.40, 1.45, yb, hb)
-  set xrange [0.8:70]
-  set xtics ("1" 1, "2" 2, "4" 4, "8" 8, "16" 16, "32" 32) scale 0.5
-  set x2range [0.8:70]
-  set x2tics ("16" 1, "64" 4, "256" 16, "512" 32) out scale 0.5
+  set xrange [0.8:100]
+  set xtics ("1" 1, "2" 2, "4" 4, "8" 8, "16" 16, "32" 32, "64" 64) scale 0.5
+  set x2range [0.8:100]
+  set x2tics ("16" 1, "64" 4, "256" 16, "1024" 64) out scale 0.5
   set x2label "nodes per time step" offset 0,-0.4
   set yrange [55:100]
   set ytics 60, 10, 100 scale 0.5

@@ -60,9 +60,9 @@ do for [fmt in "pdf png"] {
   set ytics auto
   set ylabel "λ_{max} (ns^{−1})" offset 0.6, 0
   set label 1 "(b) largest Lyapunov exponent" at graph 0, graph 1.07 left
-  set label 2 "low-accuracy band (Fig. S2)" at 9, graph 0.92 center font ",7"
+  set label 2 "low-accuracy band (Fig. S2)" at 9, graph 0.92 center font ",".(7*psf)
   set arrow 1 from 0, 0 to 30.5, 0 nohead lc rgb "#999999" lw 0.8
-  set key top left reverse Left samplen 2.5 spacing 1.1 box lc rgb "#ffffff" opaque
+  set key at graph 0.98, graph 0.06 bottom right reverse Left samplen 2.5 spacing 1.1
   plot ly using ($1 == 1 ? $2/1e12 : 1/0):3 with linespoints lw 1.2 dt 1 pt 7 ps 0.30*psf lc rgb c1 title "1 wire", \
        ly using ($1 == 4 ? $2/1e12 : 1/0):3 with linespoints lw 1.2 dt 2 pt 6 ps 0.35*psf lc rgb c4 title "4 wires, coupled at 50 nm"
   unset label; unset arrow; unset key; unset xlabel

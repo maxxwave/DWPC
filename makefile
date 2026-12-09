@@ -10,6 +10,7 @@ SRCFILES= src/main.cpp \
 	  src/bifurcation.cpp \
 	  src/benchmark.cpp\
 	  src/rc.cpp \
+	  src/lyapunov_multi.cpp \
 	  src/ttm.cpp
 EXE=DWPC
 

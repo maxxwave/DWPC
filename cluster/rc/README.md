@@ -226,7 +226,7 @@ then (digit of the example as argument, default 6):
 
 Checked on the data of the scans (scan_spoken.sh + scan_spoken2.sh): 4 wires coupled, 10 masks, 95.5 % at 0 K
 and 83.8 % at 300 K; the most frequent error is 6 -> 8 (12.4 % of the sixes at 0 K, 28.6 % at 300 K).
-Panel (g) uses the series spkw (16 nodes per wire, 1-32 wires).
+Panel (g) uses the series spkw (16 nodes per wire, 1-64 wires).
 
 Local tests on 400 utterances (first 10 per digit and speaker, 200 for testing), 4 wires x 16 nodes,
 0 K: 98.0 % (300 K: 85.0 %); the readout on the MFCC alone gives 94.5 %. With the 64 x 16 spectrogram
@@ -242,3 +242,19 @@ the analogue of Fig. 4(a) and (d) (48 and 40 nodes in total) at the size of the 
     nohup bash run_local.sh budget480.txt > budget480.log 2>&1 &
     bash collect_rc.sh budget480; bash mean_rc.sh budget480_results.tsv > budget480_mean.txt
     gnuplot plot_fig4.gp                                 # Fig. 4 (needs nwires_mean.txt and memory_mean.txt too)
+
+## Chaotic regime of the driven DW (scan_lyapunov.sh)
+
+Largest Lyapunov exponent of the DWs driven by a constant AC current j(t) = J0 sin(2 pi f t) (no input, T = 0),
+J0 = 0.25-30e12 A/m^2 in steps of 0.25e12, one wire and 4 wires coupled at 50 nm (240 runs of a few seconds).
+Program Lyapunov_multi (src/lyapunov_multi.cpp, Benettin method, the same noise-free RK4 as RC_multi), so DWPC
+has to be rebuilt once after git pull:
+
+    cd ~/Multi_DW_RESERVOIR/DWPC && make && cd cluster/rc
+    bash scan_lyapunov.sh                                # -> lyapunov.txt (240 runs)
+    nohup bash run_local.sh lyapunov.txt > lyapunov.log 2>&1 &
+    bash collect_lyapunov.sh                             # -> lyapunov_all.txt, strobe_1.txt, strobe_4.txt
+    gnuplot plot_lyapunov.gp                             # -> fig_lyapunov.pdf and fig_lyapunov.png
+
+Test of 9 Dec 2026 (300 periods): lambda = -1/ns (DW in its well) up to J0 = 10.25e12, 4-8/ns above
+J0 = 10.5e12 (DW driven out of the well), with a few periodic windows.

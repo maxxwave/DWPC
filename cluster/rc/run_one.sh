@@ -19,10 +19,11 @@ read NAME TASK NW NV TEMP SEP COUPLING J0 DJ SEED MASK THETA_RUN PINNING <<< "$(
 # (4 wires x 10 nodes) consecutive samples are driven with opposite phases and the accuracy
 # at large currents drops to chance (test of 2 Dec 2026).
 PERIODS=$(awk -v n=$NV -v t=$THETA_RUN -v f=$FREQ 'BEGIN {printf "%.3f", n * t * f}')
-if [ "$(awk -v p=$PERIODS 'BEGIN {print (p == int(p)) ? "ok" : "no"}')" = "no" ]; then
+if [ "$TASK" != "lyapunov" ] && [ "$(awk -v p=$PERIODS 'BEGIN {print (p == int(p)) ? "ok" : "no"}')" = "no" ]; then
   echo "WARNING: $NAME: one sample lasts $PERIODS periods of the drive (not a whole number)" >&2
 fi
 RUN=$HOME/dwpc_rc/$(basename $TABLE .txt)/$NAME
+if [ -s $RUN/lyapunov.data ]; then exit 0; fi           # already done (TASK=lyapunov)
 if [ -s $RUN/rc_multi_result.data ]; then                 # already done
   if [ "$TASK" != "random" ] || [ -s $RUN/metrics.data ]; then exit 0; fi
 fi
@@ -33,6 +34,9 @@ cd $RUN
 #   MASK=none:   sequential input, Nv = 1024/NW values per wire, no mask
 #   MASK=binary: masked input time step by time step (input=mask), NV nodes per wire per time step
 PROGRAM=RC_multi
+# TASK=lyapunov: largest Lyapunov exponent at a constant drive amplitude J0 (program Lyapunov_multi,
+#   T = 0, no input; DJ, NV and SEED are not used); see scan_lyapunov.sh
+if [ "$TASK" = "lyapunov" ]; then PROGRAM=Lyapunov_multi; fi
 if [ "$TASK" = "spoken" ]; then
   PROGRAM=spoken_multi
   SAVE_STATES=${SAVE_STATES:-0}       # SAVE_STATES=1 writes all reservoir states (Spoken_states.out, large)
@@ -124,12 +128,20 @@ if [ "$TASK" = "random" ]; then
     echo "ERROR: $NAME: make_random_input.py gave no input (is numpy installed? python3 -c 'import numpy')" >&2
     cd $HOME; rm -rf $RUN; exit 1
   fi
-elif [ "$TASK" != "spoken" ]; then
+elif [ "$TASK" != "spoken" ] && [ "$TASK" != "lyapunov" ]; then
   cp $DWPC_DIR/sine_square_init task_input
 fi
 
 TAU=$(awk -v n=$NV -v t=$THETA_RUN 'BEGIN{printf "%g", n*t}')
-if [ "$TASK" = "spoken" ]; then
+if [ "$TASK" = "lyapunov" ]; then
+cat > rc_input <<EOT
+J0=$J0
+transient=${LYAP_TRANSIENT:-200}
+periods=${LYAP_PERIODS:-1000}
+d0=1e-8
+strobe=200
+EOT
+elif [ "$TASK" = "spoken" ]; then
 cat > rc_input <<EOT
 file=$SPOKEN_DATA
 input=$SPOKEN_INPUT

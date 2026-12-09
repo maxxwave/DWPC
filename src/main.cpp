@@ -100,6 +100,12 @@ int main(){
         	return 0;
     }
 
+    if( stor::program.compare("Lyapunov_multi") == 0) {
+        	std::cout << "Running the largest Lyapunov exponent of the driven DWs (Lyapunov_multi)." << std::endl;
+        	reservoir::lyapunov_multi();
+        	return 0;
+    }
+
     if (stor::program.compare("spin_current") == 0) {
 		std::cout<<"Running spin current program" <<std::endl;
 		programs::spin_current1();

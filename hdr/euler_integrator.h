@@ -39,6 +39,10 @@ namespace integrate {
                 std::vector<double>&,
                 double &,
                 const double);
+        double runge_kutta_noT( std::vector<double> &,       // same RK4 without the thermal noise
+                std::vector<double>&,
+                double &,
+                const double);
     }
     namespace RK45 {
         double runge_kutta_45 (double &time, const double dt);

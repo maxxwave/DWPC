@@ -1,0 +1,44 @@
+// Coupling of two domain walls without notches (MuMax3, 0 K, no field, no current): the walls move only
+// because of their coupling. Ni as in the 1D model (cluster/rc/physics.sh): Ms = 470 kA/m, A = 11 pJ/m,
+// alpha = 0.02; wires 60 x 10 nm and 10.24 um long, so that the charges at their ends act on the walls with
+// about 1 A/m or less (the coupling field is 30-2000 A/m). Edge-to-edge separation g = 200 nm.
+// Head-to-head walls with the transverse core along +y, at x = -52.5 nm (wire 1, y < 0) and x = +52.5 nm
+// (wire 2, y > 0), as in the 1D runs (run_1d.sh). The two cell columns at the centre of each wall (regions 3, 4)
+// are frozen while the walls relax, so that the walls start at these positions, and then released.
+// Output: table.txt, average m of each wire (regions 1, 2) and of the frozen columns (regions 3, 4), every 10 ps
+// for 10 ns (collect.sh turns it into wall positions); m of the central 2 um at the start and at the end.
+g := 200e-9
+L := 10.24e-6
+SetGridSize(4096, 128, 2)
+SetCellSize(2.5e-9, 2.5e-9, 5e-9)
+yc := g/2 + 30e-9
+w1 := Rect(L, 60e-9).Transl(0, -yc, 0)
+w2 := Rect(L, 60e-9).Transl(0, yc, 0)
+c1 := Rect(5e-9, 60e-9).Transl(-52.5e-9, -yc, 0)
+c2 := Rect(5e-9, 60e-9).Transl(52.5e-9, yc, 0)
+SetGeom(w1.Add(w2))
+DefRegion(1, w1)
+DefRegion(2, w2)
+DefRegion(3, c1)
+DefRegion(4, c2)
+Msat = 470e3
+Aex = 1.1e-11
+alpha = 0.02
+m.SetRegion(1, TwoDomain(1, 0, 0, 0, 1, 0, -1, 0, 0).Transl(-52.5e-9, 0, 0))
+m.SetRegion(2, TwoDomain(1, 0, 0, 0, 1, 0, -1, 0, 0).Transl(52.5e-9, 0, 0))
+m.SetRegion(3, Uniform(0, 1, 0))
+m.SetRegion(4, Uniform(0, 1, 0))
+frozenspins.SetRegion(3, 1)
+frozenspins.SetRegion(4, 1)
+relax()
+frozenspins.SetRegion(3, 0)
+frozenspins.SetRegion(4, 0)
+TableAdd(m.Region(1))
+TableAdd(m.Region(2))
+TableAdd(m.Region(3))
+TableAdd(m.Region(4))
+save(CropX(m, 1648, 2448))
+tablesave()
+TableAutosave(10e-12)
+run(10e-9)
+save(CropX(m, 1648, 2448))

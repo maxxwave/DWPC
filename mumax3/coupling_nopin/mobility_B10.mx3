@@ -1,0 +1,17 @@
+// Velocity of a free wall in one wire without notches (MuMax3, 0 K), field B = 0.001 T along x: the mobility
+// that turns a coupling field into a velocity, to compare with the 1D model (run_1d.sh).
+// Ni wire 60 x 10 nm as in the 1D model, 5.12 um long; the charges at the two ends are removed
+// (RemoveLRSurfaceCharge), so that the wire behaves as an infinite one. Head-to-head wall at x = -1.5 um.
+// Output: table.txt, average m every 10 ps for 2 ns (position of the wall x = <mx> L/2).
+SetGridSize(2048, 24, 2)
+SetCellSize(2.5e-9, 2.5e-9, 5e-9)
+Msat = 470e3
+Aex = 1.1e-11
+alpha = 0.02
+m = TwoDomain(1, 0, 0, 0, 1, 0, -1, 0, 0).Transl(-1.5e-6, 0, 0)
+RemoveLRSurfaceCharge(0, 1, -1)
+relax()
+B_ext = vector(0.001, 0, 0)
+tablesave()
+TableAutosave(10e-12)
+run(2e-9)

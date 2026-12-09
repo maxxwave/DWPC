@@ -1,0 +1,6 @@
+1d/
+mumax/
+*.out/
+summary.txt
+fig_coupling_nopin.*
+coupling_nopin.tar.gz

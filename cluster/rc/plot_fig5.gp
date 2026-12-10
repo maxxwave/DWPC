@@ -4,8 +4,10 @@
 #   (b) the masked node inputs u' (0 to 1, amplitude of the current pulse), 64 nodes = 4 wires x 16 nodes, one row per node
 #   (c), (d) DW displacement Delta x from the bottom of its well at the end of every node (nm), at 0 K and 300 K
 #  bottom row:
-#   (e), (f) confusion matrices, 4 wires coupled, the 3 masks together (300 test utterances per digit), 0 K and 300 K
-#   (g) test accuracy vs number of wires (64 nodes in total), mean of the 3 masks; time per utterance on the top axis
+#   (e) confusion matrix at 300 K, 4 wires coupled, the 10 masks together (1000 test utterances per digit)
+#   (f) test accuracy vs number of wires, 64 nodes in total (series spk, 10 masks); time per utterance on the top axis
+#   (g) test accuracy vs 1-64 wires, 16 nodes per wire (series spkw, 5 masks, 0 and 300 K); nodes per time step on
+#       the top axis (one utterance always takes 16 x 16 x 0.5 ns = 128 ns)
 #
 # Input (all in this folder):
 #   fig5_*.dat, fig5_info.gp   (bash prep_fig5.sh)
@@ -27,7 +29,7 @@ ctrl_sq  = 93.5
 
 # columns of spoken_mean.txt: 1 series  2 T  3 Nwires  4 Nv  5 separation_nm  6 coupling  7 mask  8 nseeds  9 test_mean  10 test_std
 # (one wire is stored as coupled; it is also the first point of the uncoupled line)
-sel(T, C) = sprintf("< awk '$1 == \"spk\" && $2 == %s && ($6 == %s || $3 == 1)' %s", T, C, mean)
+sel(S, T, C) = sprintf("< awk '$1 == \"%s\" && $2 == %s && ($6 == %s || $3 == 1)' %s", S, T, C, mean)
 Tlist = "0 100 200 300"
 colour(i) = word("#9dc8f7 #338ced #1b64be #0f4a96", i)
 cref = "#777777"
@@ -106,11 +108,11 @@ do for [fmt in "pdf png"] {
   unset label
   unset arrow
 
-  # ---------------- (e), (f) confusion matrices (logarithmic colour scale; a blank cell = no utterance) ----------------
+  # ---------------- (e) confusion matrix at 300 K (logarithmic colour scale; a blank cell = no utterance) ----------------
   set palette defined (0 "#d4e5f7", 1 "#6fa8dc", 2 "#1b64be", 3 "#08306b")
   set logscale cb
-  set cbrange [0.3:100]
-  set cbtics ("1" 1, "10" 10, "100" 100)
+  set cbrange [0.1:100]
+  set cbtics ("0.1" 0.1, "1" 1, "10" 10, "100" 100)
   set cblabel "% of the true digit" offset -0.6,0
   set xrange [-0.5:9.5]
   set yrange [9.5:-0.5]
@@ -119,25 +121,20 @@ do for [fmt in "pdf png"] {
   set xlabel "predicted digit" offset 0,0.4
   set ylabel "true digit" offset 0.2,0
   eval margins(0.42, 1.25, yb, hb)
-  unset colorbox
-  set label 1 "(e) 0 K, ".acc0." %" at graph 0, graph 1.07 left
-  plot "fig5_conf_T0.dat" matrix using 1:2:($3 > 0 ? $3 : NaN) with image
-  unset ylabel
-  eval margins(1.82, 1.25, yb, hb)
-  eval cbox(1.82 + 1.25 + 0.05, yb, hb)
-  set label 1 "(f) 300 K, ".acc300." %" at graph 0, graph 1.07 left
+  eval cbox(0.42 + 1.25 + 0.05, yb, hb)
+  set label 1 "(e) 300 K, ".acc300." %" at graph 0, graph 1.07 left
   plot "fig5_conf_T300.dat" matrix using 1:2:($3 > 0 ? $3 : NaN) with image
   unset label
   unset logscale cb
   unset cblabel
   unset colorbox
 
-  # ---------------- (g) accuracy vs number of wires ----------------
-  eval margins(4.05, 1.80, yb, hb)
+  # ---------------- (f) accuracy vs number of wires, 64 nodes in total ----------------
+  eval margins(2.62, 1.45, yb, hb)
   set logscale x
-  set xrange [0.8:40]
+  set xrange [0.8:70]
   set xtics ("1" 1, "2" 2, "4" 4, "8" 8, "16" 16) scale 0.5
-  set x2range [0.8:40]
+  set x2range [0.8:70]
   set logscale x2
   set x2tics ("512" 1, "256" 2, "128" 4, "64" 8, "32" 16) out scale 0.5
   set x2label "time per utterance (ns)" offset 0,-0.4
@@ -146,9 +143,9 @@ do for [fmt in "pdf png"] {
   set xlabel "number of wires" offset 0,0.4
   set ylabel "test accuracy (%)" offset 0.2,0
   set grid ytics lc rgb "#e0e0e0" lw 1
-  set label 1 "(g) 64 nodes in total" at graph 0, graph 1.30 left
-  set arrow 1 from 0.8, ctrl_lin to 40, ctrl_lin nohead dt 2 lw 1 lc rgb cref
-  set arrow 2 from 0.8, ctrl_sq  to 40, ctrl_sq  nohead dt 3 lw 1 lc rgb cref
+  set label 1 "(f) 64 nodes in total" at graph 0, graph 1.30 left
+  set arrow 1 from 0.8, ctrl_lin to 70, ctrl_lin nohead dt 2 lw 1 lc rgb cref
+  set arrow 2 from 0.8, ctrl_sq  to 70, ctrl_sq  nohead dt 3 lw 1 lc rgb cref
   set label 2 "MFCC + squares" at 0.9, ctrl_sq + 1.0 left tc rgb cref
   set label 3 "MFCC" at 0.9, ctrl_lin - 0.9 left tc rgb cref
   do for [i=1:4] {      # temperature at the end of every curve (mean of coupled and uncoupled at 16 wires)
@@ -159,12 +156,33 @@ do for [fmt in "pdf png"] {
   set arrow 3 from 1.0, 79.6 to 1.4, 79.6 nohead lw 1.5 dt 1 lc rgb "#555555"
   set label 4 "" at 1.2, 79.6 point pt 7 ps 0.45*psf lc rgb "#555555"
   set label 5 "coupled" at 1.5, 79.6 left
-  set arrow 4 from 4.0, 79.6 to 5.6, 79.6 nohead lw 1.5 dt 2 lc rgb "#555555"
-  set label 6 "" at 4.75, 79.6 point pt 6 ps 0.55*psf lc rgb "#555555"
-  set label 7 "uncoupled" at 6.0, 79.6 left
-  plot sel("300", "1") using 3:(100*$9):(100*$10) with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(4), \
-       for [i=1:4] sel(word(Tlist, i), "1") using 3:(100*$9) with linespoints lw 1.5 dt 1 pt 7 ps 0.45*psf lc rgb colour(i), \
-       for [i=1:4] sel(word(Tlist, i), "0") using 3:(100*$9) with linespoints lw 1.5 dt 2 pt 6 ps 0.55*psf lc rgb colour(i)
+  set arrow 4 from 6.5, 79.6 to 9.0, 79.6 nohead lw 1.5 dt 2 lc rgb "#555555"
+  set label 6 "" at 7.65, 79.6 point pt 6 ps 0.55*psf lc rgb "#555555"
+  set label 7 "uncoupled" at 9.8, 79.6 left
+  plot sel("spk", "300", "1") using 3:(100*$9):(100*$10) with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(4), \
+       for [i=1:4] sel("spk", word(Tlist, i), "1") using 3:(100*$9) with linespoints lw 1.5 dt 1 pt 7 ps 0.45*psf lc rgb colour(i), \
+       for [i=1:4] sel("spk", word(Tlist, i), "0") using 3:(100*$9) with linespoints lw 1.5 dt 2 pt 6 ps 0.55*psf lc rgb colour(i)
+  unset label
+  unset arrow
+
+  # ---------------- (g) accuracy vs number of wires, 16 nodes per wire (one utterance always takes 128 ns) ----------------
+  eval margins(4.40, 1.45, yb, hb)
+  set xrange [0.8:100]
+  set xtics ("1" 1, "2" 2, "4" 4, "8" 8, "16" 16, "32" 32, "64" 64) scale 0.5
+  set x2range [0.8:100]
+  set x2tics ("16" 1, "64" 4, "256" 16, "1024" 64) out scale 0.5
+  set x2label "nodes per time step" offset 0,-0.4
+  set yrange [55:100]
+  set ytics 60, 10, 100 scale 0.5
+  unset ylabel
+  set label 1 "(g) 16 nodes per wire" at graph 0, graph 1.30 left
+  set arrow 1 from 0.8, ctrl_lin to 70, ctrl_lin nohead dt 2 lw 1 lc rgb cref
+  set arrow 2 from 0.8, ctrl_sq  to 70, ctrl_sq  nohead dt 3 lw 1 lc rgb cref
+  set label 11 "0 K" at 1.5, 97.5 center tc rgb colour(1)    # labels above the 0 K curve and below the 300 K curve
+  set label 14 "300 K" at 6, 76 left tc rgb colour(4)
+  plot sel("spkw", "300", "1") using 3:(100*$9):(100*$10) with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(4), \
+       for [k in "1 4"] sel("spkw", word(Tlist, int(k)), "1") using 3:(100*$9) with linespoints lw 1.5 dt 1 pt 7 ps 0.45*psf lc rgb colour(int(k)), \
+       for [k in "1 4"] sel("spkw", word(Tlist, int(k)), "0") using 3:(100*$9) with linespoints lw 1.5 dt 2 pt 6 ps 0.55*psf lc rgb colour(int(k))
   unset label
   unset arrow
   unset logscale x

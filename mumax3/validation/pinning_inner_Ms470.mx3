@@ -1,0 +1,32 @@
+// Pinning profile, inner side of the right well: the DW starts in the right notch (x = +75 nm) and the field
+// pushes it towards the centre of the wire (B < 0) in steps of 0.25 mT, relaxing at every step.
+// Same wire, grid and parameters as pinning_profile_Ms470.mx3 (1D model of the article: Ms = 470 kA/m, A = 11 pJ/m).
+// Output: table.txt (<m>, energies, B_ext at every step) and the middle layer of m at every step (for the DW position).
+
+SetGridSize(100, 60, 10)
+SetCellSize(5e-9, 1e-9, 1e-9)
+
+Msat  = 470e3
+Aex   = 1.1e-11
+alpha = 0.02
+
+notch1 := Rect(20e-9, 20e-9).Transl(-75e-9, 20e-9, 0)
+notch2 := Rect(20e-9, 20e-9).Transl( 75e-9, 20e-9, 0)
+notch3 := Rect(20e-9, 20e-9).Transl( 75e-9, -20e-9, 0)
+notch4 := Rect(20e-9, 20e-9).Transl(-75e-9, -20e-9, 0)
+SetGeom(Rect(500e-9, 60e-9).Sub(notch1).Sub(notch2).Sub(notch3).Sub(notch4))
+
+m = TwoDomain(1, 0, 0, 0, 1, 0, -1, 0, 0).Transl(75e-9, 0, 0)
+
+TableAdd(E_exch)
+TableAdd(E_demag)
+TableAdd(B_ext)
+
+MinimizerStop = 1e-6
+relax()
+for B := 0.0; B >= -0.03; B += -0.00025 {
+    B_ext = vector(B, 0, 0)
+    minimize()
+    tablesave()
+    save(Crop(m, 0, 100, 0, 60, 5, 6))
+}

@@ -1,0 +1,50 @@
+// Pinning profile of the double-notched Ni wire (field sweep as in the JMMM 2026 paper), with the parameters of
+// the 1D model of this article (DWPC, cluster/rc/physics.sh): Ms = 470 kA/m, A = 11 pJ/m, alpha = 0.02,
+// beta = 0.04. Grid 5 x 1 x 1 nm. The field is raised in steps of 0.5 mT and the wall is relaxed at every step: the DW
+// position at each field gives the restoring force of the pinning potential, to be compared with
+// E(x) = A2 x^2 + A4 x^4 of the 1D model (A2 = -7.5803e-4 J/m^2, A4 = 1.3588e11 J/m^4, x* = +-52.81 nm).
+// Output: table.txt (B_ext, ext_dwpos, energies at every field) and m after the first relaxation (for m_y).
+// m is no longer saved at every field step (the table is enough; this keeps the output small).
+
+SetGridSize(100, 60, 10)
+SetCellSize(5e-9, 1e-9, 1e-9)
+
+Msat  = 470e3
+Aex   = 1.1e-11
+Xi    = 0.04         // beta of the 1D model (not used here: no current)
+alpha = 0.02
+
+m = TwoDomain(1, 0, 0, 0, 1, 0, -1, 0, 0)
+
+// two notch pairs, 20 x 20 nm, centres 150 nm apart
+notchWidth := 20e-9
+notchHeight := 20e-9
+notchSeparation := 150e-9
+notch1 := Rect(notchWidth, notchHeight).Transl(-notchSeparation/2, 20e-9, 0)
+notch2 := Rect(notchWidth, notchHeight).Transl( notchSeparation/2, 20e-9, 0)
+notch3 := Rect(notchWidth, notchHeight).Transl( notchSeparation/2, -20e-9, 0)
+notch4 := Rect(notchWidth, notchHeight).Transl(-notchSeparation/2, -20e-9, 0)
+wire := Rect(500e-9, 60e-9)
+SetGeom(wire.Sub(notch1).Sub(notch2).Sub(notch3).Sub(notch4))
+
+TableAdd(E_exch)
+TableAdd(E_demag)
+TableAdd(ext_dwpos)
+TableAdd(B_ext)
+
+MinimizerStop = 1e-6
+relax()
+save(m)
+
+for B := 0.0; B <= 0.04; B += 0.0005 {
+    B_ext = vector(B, 0, 0)
+    minimize()
+    tablesave()
+}
+B_ext = vector(0, 0, 0)
+relax()
+for B := 0.0; B > -0.04; B -= 0.0005 {
+    B_ext = vector(B, 0, 0)
+    minimize()
+    tablesave()
+}

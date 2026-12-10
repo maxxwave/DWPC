@@ -192,6 +192,8 @@ With mask none the older sequential input of the 64 x 16 spectrogram is used ins
     bash scan_spoken.sh 2e12 3e12                        # 108 runs: 1-16 wires, coupled/uncoupled, 0-300 K, 3 masks
     bash scan_spoken2.sh 2e12 3e12                       # same table: + 16 nodes per wire with 1-32 wires (spkw, 0 and 300 K, 5 masks)
                                                          #   and the first scan with 10 masks, also at 25 and 50 K (542 new runs)
+    bash scan_spoken3.sh 2e12 3e12                       # 64 wires x 16 nodes (spkw), 0 and 300 K, coupled and uncoupled, 5 masks (20 runs)
+    bash scan_spoken_dj.sh                               # own table spokendj: 4 coupled wires x 16 nodes, dJ = 1.5-8e12, 0 and 300 K, 4 masks (40 runs)
     nohup bash run_local.sh spoken.txt > spoken.log 2>&1 &
     bash collect_rc.sh spoken; bash mean_rc.sh spoken_results.tsv > spoken_mean.txt
 
@@ -211,7 +213,7 @@ Fig. 5 of the article. First the input files of prep_fig5.sh, in this folder: th
 runs (run name in the first column) and, for the example, the first test utterance of Jackson for every
 digit (lines 26, 76, ..., 476; line 1 of the example files = digit 0):
 
-    for d in ~/dwpc_rc/spoken/spk_*; do awk -v r=$(basename $d) 'NR > 1 { print r "\t" $0 }' $d/spoken_predictions.data; done > spoken_predictions_all.tsv
+    for d in ~/dwpc_rc/spoken/spk*; do awk -v r=$(basename $d) 'NR > 1 { print r "\t" $0 }' $d/spoken_predictions.data; done > spoken_predictions_all.tsv
     awk 'NR <= 500 && NR % 50 == 26' ../../spoken_digit_files/fsdd4_mfcc13x16.data > example_mfcc.txt
     awk 'NR <= 500 && NR % 50 == 26' ~/dwpc_rc/spoken_states/spk_states_T0_N4_c1_s1/Spoken_inputs.out > example_inputs.txt
     awk 'NR <= 500 && NR % 50 == 26' ~/dwpc_rc/spoken_states/spk_states_T0_N4_c1_s1/Spoken_states.out > example_states_T0.txt
@@ -222,8 +224,9 @@ then (digit of the example as argument, default 6):
     bash prep_fig5.sh 6                                  # -> fig5_*.dat and fig5_info.gp
     gnuplot plot_fig5.gp                                 # -> fig5.pdf and fig5.png (needs spoken_mean.txt too)
 
-Checked on the data of the scan: 4 wires coupled, 3 masks, 96.0 % at 0 K and 83.9 % at 300 K; the most
-frequent error is 6 -> 8 (10.3 % of the sixes at 0 K, 31.0 % at 300 K).
+Checked on the data of the scans (scan_spoken.sh + scan_spoken2.sh): 4 wires coupled, 10 masks, 95.5 % at 0 K
+and 83.8 % at 300 K; the most frequent error is 6 -> 8 (12.4 % of the sixes at 0 K, 28.6 % at 300 K).
+Panel (g) uses the series spkw (16 nodes per wire, 1-64 wires).
 
 Local tests on 400 utterances (first 10 per digit and speaker, 200 for testing), 4 wires x 16 nodes,
 0 K: 98.0 % (300 K: 85.0 %); the readout on the MFCC alone gives 94.5 %. With the 64 x 16 spectrogram
@@ -239,3 +242,19 @@ the analogue of Fig. 4(a) and (d) (48 and 40 nodes in total) at the size of the 
     nohup bash run_local.sh budget480.txt > budget480.log 2>&1 &
     bash collect_rc.sh budget480; bash mean_rc.sh budget480_results.tsv > budget480_mean.txt
     gnuplot plot_fig4.gp                                 # Fig. 4 (needs nwires_mean.txt and memory_mean.txt too)
+
+## Chaotic regime of the driven DW (scan_lyapunov.sh)
+
+Largest Lyapunov exponent of the DWs driven by a constant AC current j(t) = J0 sin(2 pi f t) (no input, T = 0),
+J0 = 0.25-30e12 A/m^2 in steps of 0.25e12, one wire and 4 wires coupled at 50 nm (240 runs of a few seconds).
+Program Lyapunov_multi (src/lyapunov_multi.cpp, Benettin method, the same noise-free RK4 as RC_multi), so DWPC
+has to be rebuilt once after git pull:
+
+    cd ~/Multi_DW_RESERVOIR/DWPC && make && cd cluster/rc
+    bash scan_lyapunov.sh                                # -> lyapunov.txt (240 runs)
+    nohup bash run_local.sh lyapunov.txt > lyapunov.log 2>&1 &
+    bash collect_lyapunov.sh                             # -> lyapunov_all.txt, strobe_1.txt, strobe_4.txt
+    gnuplot plot_lyapunov.gp                             # -> fig_lyapunov.pdf and fig_lyapunov.png
+
+Test of 9 Dec 2026 (300 periods): lambda = -1/ns (DW in its well) up to J0 = 10.25e12, 4-8/ns above
+J0 = 10.5e12 (DW driven out of the well), with a few periodic windows.

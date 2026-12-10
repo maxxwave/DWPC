@@ -45,6 +45,7 @@ namespace reservoir{
     int run_field_sequence();
     int run_transient();
     int multi_wires_dynamics();
+    int lyapunov_multi();                 // largest Lyapunov exponent of the driven DWs (src/lyapunov_multi.cpp)
   
 }
 #endif

@@ -21,10 +21,13 @@ alpha = 0.02, 60 x 10 nm; cells 2.5 x 2.5 x 5 nm. The wires are long so that the
 
 ## Running
 
-MuMax3 (in WSL, on the computer with the GPU):
+MuMax3, on the computer with the GPU, either in WSL:
 
     bash run_all.sh
     tar czf coupling_nopin.tar.gz *.out/table.txt
+
+or in Windows (double-click `run_all.bat`, or run it in a command window in this folder); it copies every
+table to `tables\<name>.txt`, so that only the folder `tables` needs to be zipped and sent.
 
 1D model (where DWPC is built, e.g. RaaS after `git pull` and `make`; a few seconds):
 

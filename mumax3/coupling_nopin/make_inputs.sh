@@ -17,7 +17,8 @@ for P in "10 56" "20 56" "50 72" "100 96" "200 128" "500 256"; do
 // (wire 2, y > 0), as in the 1D runs (run_1d.sh). The two cell columns at the centre of each wall (regions 3, 4)
 // are frozen while the walls relax, so that the walls start at these positions, and then released.
 // Output: table.txt, average m of each wire (regions 1, 2) and of the frozen columns (regions 3, 4), every 10 ps
-// for 10 ns (collect.sh turns it into wall positions); m of the central 2 um at the start and at the end.
+// for 10 ns (collect.sh turns it into wall positions); m of the central 2 um at the start and at the end (.ovf),
+// and a picture of m of the central 2 um every 0.2 ns (.png, colour = direction of m in the plane).
 g := ${G}e-9
 L := 10.24e-6
 SetGridSize(4096, $NY, 2)
@@ -49,6 +50,8 @@ TableAdd(m.Region(2))
 TableAdd(m.Region(3))
 TableAdd(m.Region(4))
 save(CropX(m, 1648, 2448))
+SnapshotFormat = "png"
+AutoSnapshot(CropX(m, 1648, 2448), 0.2e-9)
 tablesave()
 TableAutosave(10e-12)
 run(10e-9)
@@ -64,7 +67,8 @@ for B in 05 10 20 30; do
 // that turns a coupling field into a velocity, to compare with the 1D model (run_1d.sh).
 // Ni wire 60 x 10 nm as in the 1D model, 5.12 um long; the charges at the two ends are removed
 // (RemoveLRSurfaceCharge), so that the wire behaves as an infinite one. Head-to-head wall at x = -1.5 um.
-// Output: table.txt, average m every 10 ps for 2 ns (position of the wall x = <mx> L/2).
+// Output: table.txt, average m every 10 ps for 2 ns (position of the wall x = <mx> L/2), and a picture of m
+// of the whole wire every 0.1 ns (.png, colour = direction of m in the plane).
 SetGridSize(2048, 24, 2)
 SetCellSize(2.5e-9, 2.5e-9, 5e-9)
 Msat = 470e3
@@ -74,6 +78,8 @@ m = TwoDomain(1, 0, 0, 0, 1, 0, -1, 0, 0).Transl(-1.5e-6, 0, 0)
 RemoveLRSurfaceCharge(0, 1, -1)
 relax()
 B_ext = vector($BT, 0, 0)
+SnapshotFormat = "png"
+AutoSnapshot(m, 0.1e-9)
 tablesave()
 TableAutosave(10e-12)
 run(2e-9)

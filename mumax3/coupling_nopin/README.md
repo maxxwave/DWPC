@@ -38,5 +38,8 @@ Then, with the tables unpacked in this folder:
     bash collect.sh                  # -> mumax/*.dat and summary.txt
     gnuplot plot_coupling_nopin.gp   # -> fig_coupling_nopin.pdf / .png
 
+Pictures of the magnetization (`.png`, colour = direction of m in the plane) are in the `.out` folders: the central
+2 um of the two wires every 0.2 ns (51 per run), the whole wire every 0.1 ns in the mobility runs.
+
 `summary.txt` gives, for both models, the mean outward displacement of the two walls after 1, 2, 5 and 10 ns
 for every g, and the velocity of the free wall at every field. `make_inputs.sh` writes the `.mx3` files.

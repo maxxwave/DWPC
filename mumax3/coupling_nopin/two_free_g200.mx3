@@ -6,7 +6,8 @@
 // (wire 2, y > 0), as in the 1D runs (run_1d.sh). The two cell columns at the centre of each wall (regions 3, 4)
 // are frozen while the walls relax, so that the walls start at these positions, and then released.
 // Output: table.txt, average m of each wire (regions 1, 2) and of the frozen columns (regions 3, 4), every 10 ps
-// for 10 ns (collect.sh turns it into wall positions); m of the central 2 um at the start and at the end.
+// for 10 ns (collect.sh turns it into wall positions); m of the central 2 um at the start and at the end (.ovf),
+// and a picture of m of the central 2 um every 0.2 ns (.png, colour = direction of m in the plane).
 g := 200e-9
 L := 10.24e-6
 SetGridSize(4096, 128, 2)
@@ -38,6 +39,8 @@ TableAdd(m.Region(2))
 TableAdd(m.Region(3))
 TableAdd(m.Region(4))
 save(CropX(m, 1648, 2448))
+SnapshotFormat = "png"
+AutoSnapshot(CropX(m, 1648, 2448), 0.2e-9)
 tablesave()
 TableAutosave(10e-12)
 run(10e-9)

@@ -42,7 +42,6 @@ do for [fmt in "pdf png"] {
   set xlabel "time (ns)" offset 0, 0.4
   set ylabel "outward displacement (nm)" offset 1.2, 0
   set label 1 "(a) two free walls" at graph 0, graph 1.07 left
-  if (hm(1) + hm(3) + hm(6) > 0) { set label 2 (hasmatch ? "lines: 1D, matched mobility; circles: MuMax3" : "lines: 1D model; circles: MuMax3") at graph 0.97, graph 0.04 right font ",".(7*psf) }
   set offsets 0, 0, graph 0.35, 0                 # room for the key above the curves
   set key at graph 0.03, graph 0.98 top left Left reverse maxrows 3 samplen 1.2 spacing 1.0 width -1 title "g (nm)"
   plot for [i=1:6] f1(i) using 1:4 with lines lw 1.0 lc rgb C[i] title sprintf("%d", G[i]), \

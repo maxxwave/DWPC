@@ -1,11 +1,10 @@
 # Coupling of two domain walls without notches: MuMax3 (open circles, run_all.sh + collect.sh) against the 1D model
-# with the parameters of the paper (dashed, bash run_1d.sh) and with its wall width scaled so that its mobility
-# matches MuMax3 (solid, bash run_1d.sh 0.748). Full width, three panels:
-#   (a) mean outward displacement of the two walls vs time, for every separation g (lines: 1D with matched mobility,
-#       or 1D as in the paper when 1d_matched/ does not exist)
+# with its wall width scaled so that its mobility matches MuMax3 (lines, bash run_1d.sh 0.748). Full width, three panels:
+#   (a) mean outward displacement of the two walls vs time, for every separation g
 #   (b) the displacement after 2 ns and after 10 ns vs g
 #   (c) velocity of one free wall vs field (mobility), which turns the coupling field into a velocity
-# Input (this folder): 1d/*.dat, 1d_matched/*.dat, mumax/*.dat, summary.txt (bash collect.sh)
+# Without 1d_matched/ the lines fall back to the 1D model with the parameters of the paper (1d/, bash run_1d.sh).
+# Input (this folder): 1d_matched/*.dat (or 1d/*.dat), mumax/*.dat, summary.txt (bash collect.sh)
 # Usage:  gnuplot plot_coupling_nopin.gp   ->  fig_coupling_nopin.pdf and .png (600 dpi)
 # IOP rules for figures: final width 15 cm (5.91 in), text 8-12 pt at the final size (here Helvetica 8 pt).
 
@@ -58,8 +57,6 @@ do for [fmt in "pdf png"] {
   set key inside bottom left Left reverse samplen 1.2 spacing 1.0 width -2 title ""
   plot "summary.txt" every :::0::0 using 1:(hasmatch ? $13 : $5) with linespoints lw 1.0 pt 7 ps 0.25*psf lc rgb "#1b64be" title "10 ns", \
        "" every :::0::0 using 1:(hasmatch ? $11 : $3) with linespoints lw 1.0 pt 7 ps 0.25*psf lc rgb "#d1662a" title "2 ns", \
-       "" every :::0::0 using 1:(hasmatch ? $5 : 1/0) with lines lw 0.8 dt 2 lc rgb "#1b64be" notitle, \
-       "" every :::0::0 using 1:(hasmatch ? $3 : 1/0) with lines lw 0.8 dt 2 lc rgb "#d1662a" notitle, \
        "" every :::0::0 using 1:9 with points pt 6 ps 0.45*psf lc rgb "#1b64be" notitle, \
        "" every :::0::0 using 1:7 with points pt 6 ps 0.45*psf lc rgb "#d1662a" notitle
   unset label; unset key; unset logscale x; set mxtics
@@ -74,8 +71,7 @@ do for [fmt in "pdf png"] {
   set offsets 0, 0, graph 0.08, 0
   set key default
   set key inside top left Left reverse samplen 1.2 spacing 1.0 width -2 title ""
-  plot "summary.txt" every :::1::1 using 1:2 with linespoints lw 0.8 dt 2 pt 7 ps 0.2*psf lc rgb "#444444" title "1D model", \
-       "" every :::1::1 using 1:(hasmatch ? $4 : 1/0) with linespoints lw 1.0 pt 7 ps 0.25*psf lc rgb "#1b64be" title (hasmatch ? "1D, matched" : ""), \
+  plot "summary.txt" every :::1::1 using 1:(hasmatch ? $4 : $2) with linespoints lw 1.0 pt 7 ps 0.25*psf lc rgb "#1b64be" title "1D model", \
        "" every :::1::1 using 1:3 with points pt 6 ps 0.45*psf lc rgb "#444444" title (hasmob ? "MuMax3" : "")
   unset label; unset key; set offsets 0, 0, 0, 0
   unset multiplot

@@ -37,7 +37,7 @@ do for [fmt in "pdf png"] {
     set label 1 sprintf("(%s) g = %d nm", word("a b c d", k), G[k]) at graph 0.03, graph 0.92 left
     if (k == 4) { set key at graph 0.98, graph 0.97 right top Left reverse samplen 1.6 spacing 0.95 width -2 } else { unset key }
     mf = f("mumax", G[k]); pf = f("1d", G[k]); qf = f("1d_matched", G[k])
-    plot (has(pf) ? pf : "/dev/null") using 1:3 with lines lw 1.0 dt 2 lc rgb CP title "1D, paper", \
+    plot (has(pf) ? pf : "/dev/null") using 1:3 with lines lw 1.0 dt 2 lc rgb CP title "1D model", \
          (has(pf) ? pf : "/dev/null") using 1:2 with lines lw 1.0 dt 2 lc rgb CP notitle, \
          (has(qf) ? qf : "/dev/null") using 1:3 with lines lw 1.2 lc rgb CF title "1D, matched mobility", \
          (has(qf) ? qf : "/dev/null") using 1:2 with lines lw 1.2 lc rgb CF notitle, \

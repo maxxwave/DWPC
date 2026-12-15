@@ -4,7 +4,11 @@
 #   two_free_gNNN : two wires, edge-to-edge separation g = NNN nm, head-to-head walls at x = -52.5 nm (wire 1)
 #                   and +52.5 nm (wire 2), no field, no current: the walls move only because of the coupling
 #   mobility_BNN  : one wire, constant field B along x (B05 = 0.5 mT, B10 = 1 mT, ...): velocity of a free wall
-# Usage:  bash run_1d.sh        (a few seconds)
+# Usage:  bash run_1d.sh          (a few seconds)  -> folder 1d/, the parameters of the paper
+#         bash run_1d.sh 0.748    -> folder 1d_matched/: the wall width (and so the mobility) of the 1D model times
+#                                    0.748 (exchange A times 0.748^2; A enters the 1D model only through the wall
+#                                    width), 0.748 = velocity MuMax3 / 1D at 0.5 mT (summary.txt); the coupling is
+#                                    unchanged, so this tests the coupling alone
 # Output: 1d/two_free_gNNN.dat  (time (ns), x1 (nm), x2 (nm), mean outward displacement d (nm))
 #         d = ((x2 - x2(0)) - (x1 - x1(0))) / 2
 #         1d/mobility_BNN.dat   (time (ns), x (nm))
@@ -12,8 +16,13 @@ HERE=$(cd $(dirname $0) && pwd)
 DWPC_DIR=$(cd $HERE/../.. && pwd)
 DWPC=${DWPC:-$DWPC_DIR/DWPC}
 source $DWPC_DIR/cluster/rc/physics.sh
-mkdir -p $HERE/1d/tmp
-cd $HERE/1d/tmp
+OUT=1d
+if [ -n "$1" ]; then
+  AEX=$(awk -v a=$AEX -v s=$1 'BEGIN {print a * s * s}')
+  OUT=1d_matched
+fi
+mkdir -p $HERE/$OUT/tmp
+cd $HERE/$OUT/tmp
 
 # $1 = number of wires, $2 = coupling (0/1), $3 = separation (m), $4 = constant field (A/m), $5 = program, $6 = run time (s)
 write_input () {

@@ -5,8 +5,9 @@
 #   mumax/mobility_BNN.dat  : time (ns), x (nm)
 # A head-to-head wall at x in a wire of length L gives <mx> = 2 x / L, so x = <mx> L / 2. In the two-wire runs the
 # frozen columns (regions 3, 4: 2 of the 4096 columns of a wire) are added to the average of their wire.
-# Then summary.txt (both models): mean outward displacement of the two walls after 1, 2, 5 and 10 ns, and the
-# velocity of the free wall (slope between 1 and 2 ns).
+# Then summary.txt: mean outward displacement of the two walls after 1, 2, 5 and 10 ns, and the velocity of the free
+# wall (slope between 1 and 2 ns), for the 1D model (1d/), MuMax3 (mumax/) and the 1D model with the mobility
+# matched to MuMax3 (1d_matched/, bash run_1d.sh 0.748).
 cd $(dirname $0)
 mkdir -p mumax
 for d in two_free_g*.out; do
@@ -37,23 +38,25 @@ slope () {
 
 {
 echo "# Two free walls: mean outward displacement (nm) after 1, 2, 5, 10 ns"
-echo "# g(nm)   1D: 1ns    2ns    5ns   10ns   MuMax3: 1ns    2ns    5ns   10ns"
+echo "# g(nm)   1D: 1ns    2ns    5ns   10ns   MuMax3: 1ns    2ns    5ns   10ns   1D matched: 1ns  2ns   5ns   10ns"
 for G in 10 20 50 100 200 500; do
   N=two_free_g$(printf "%03d" $G).dat
   printf "%5d   " $G
-  if [ -s 1d/$N ]; then disp 1d/$N; else printf " %7s %7s %7s %7s" - - - -; fi
-  printf "    "
-  if [ -s mumax/$N ]; then disp mumax/$N; else printf " %7s %7s %7s %7s" - - - -; fi
+  for D in 1d mumax 1d_matched; do
+    if [ -s $D/$N ]; then disp $D/$N; else printf " %7s %7s %7s %7s" - - - -; fi
+    printf "    "
+  done
   echo
 done
 echo
 echo "# One free wall: velocity (m/s) at the field B"
-echo "# B(mT)    1D  MuMax3"
+echo "# B(mT)    1D  MuMax3  1D matched"
 for B in 05 10 20 30; do
   N=mobility_B$B.dat
   printf "%5s " $(awk -v b=$B 'BEGIN {print b / 10}')
-  if [ -s 1d/$N ]; then slope 1d/$N; else printf " %7s" -; fi
-  if [ -s mumax/$N ]; then slope mumax/$N; else printf " %7s" -; fi
+  for D in 1d mumax 1d_matched; do
+    if [ -s $D/$N ]; then slope $D/$N; else printf " %7s" -; fi
+  done
   echo
 done
 } > summary.txt

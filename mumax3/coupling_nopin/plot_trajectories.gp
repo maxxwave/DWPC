@@ -30,9 +30,9 @@ do for [fmt in "pdf png"] {
     x0 = 0.68 + col * 2.68; y0 = 2.22 - row * 1.80
     set lmargin at screen X(x0); set rmargin at screen X(x0 + 2.40)
     set bmargin at screen Y(y0); set tmargin at screen Y(y0 + 1.50)
-    set xlabel (row == 1 ? "time (ns)" : "") offset 0, 0.4
+    set xlabel (row == 1 ? "Time (ns)" : "") offset 0, 0.4
     set format x (row == 1 ? "%g" : "")
-    set ylabel (col == 0 ? "wall position x (nm)" : "") offset 0.3, 0
+    set ylabel (col == 0 ? "Wall position x (nm)" : "") offset 0.3, 0
     set format y (col == 0 ? "%g" : "")
     set label 1 sprintf("(%s) g = %d nm", word("a b c d", k), G[k]) at graph 0.03, graph 0.92 left
     if (k == 4) { set key at graph 0.96, graph 0.96 right top Left reverse samplen 1.6 spacing 0.95 width 0 } else { unset key }

@@ -77,8 +77,8 @@ do for [fmt in "pdf png"] {
   set yrange [30:105]
   set xtics ("1" 1, "2" 2, "5" 5, "10" 10, "20" 20, "50" 50)
   set ytics 10
-  set xlabel "largest J_0 + {/Symbol d}J (10^{12} A m^{-2})" offset 0,0.3
-  set ylabel "best test accuracy (%)" offset 1.2,0
+  set xlabel "Largest J_0 + {/Symbol d}J (10^{12} A m^{-2})" offset 0,0.3
+  set ylabel "Best test accuracy (%)" offset 1.2,0
   unset key
   # legend of (a), drawn by hand in two columns above the panel
   do for [e=1:4] {
@@ -114,8 +114,8 @@ do for [fmt in "pdf png"] {
   set xtics ("10" 10, "30" 30, "100" 100, "300" 300, "off" xoff)
   set ytics 5
   set mytics 1
-  set xlabel "nanowire separation g (nm)" offset 0,0.3
-  set ylabel "test accuracy (%)" offset 1.2,0
+  set xlabel "Nanowire separation g (nm)" offset 0,0.3
+  set ylabel "Test accuracy (%)" offset 1.2,0
   set label 1 "(b) 4 wires × 8 nodes" at graph 0, graph 1.05 left
   set arrow 1 from 7, 94.7 to 1500, 94.7 nohead dt 2 lc rgb cref lw 1
   set arrow 2 from 750, graph 0 to 750, graph 1 nohead lc rgb "#bbbbbb" lw 1
@@ -140,8 +140,8 @@ do for [fmt in "pdf png"] {
   set xtics ("10" 10, "30" 30, "100" 100, "300" 300)
   set ytics 1
   set mytics 1
-  set xlabel "nanowire separation g (nm)" offset 0,0.3
-  set ylabel "Δ test accuracy (points)" offset 0.3,0   # coupled minus uncoupled, same mask
+  set xlabel "Nanowire separation g (nm)" offset 0,0.3
+  set ylabel "Δ test accuracy (%)" offset 0.3,0   # coupled minus uncoupled, same mask
   set label 1 "(c) 4 wires × 8 nodes" at graph 0, graph 1.05 left
   set arrow 1 from 7, 0 to 700, 0 nohead lc rgb cref lw 1
   plot for [k=1:3] sels(word(Tc, k), "1") using ($2*shift(k)):(100*$8) with lines lw 1.5 lc rgb colour(ic(k)) notitle, \
@@ -151,7 +151,7 @@ do for [fmt in "pdf png"] {
 
   # ---------------- (d): effect of the coupling, 12 wires x 4 nodes ----------------
   eval panel(4)
-  set ylabel "Δ test accuracy (points)" offset 0.3,0   # same quantity as (c)
+  set ylabel "Δ test accuracy (%)" offset 0.3,0   # same quantity as (c)
   set label 1 "(d) 12 wires × 4 nodes" at graph 0, graph 1.05 left
   plot for [k=1:3] sel12(word(Tc, k), "1") using ($2*shift(k)):(100*$8) with lines lw 1.5 lc rgb colour(ic(k)) notitle, \
        for [k=1:3] sel12(word(Tc, k), "1") using ($2*shift(k)):(100*$8):(100*$9/nse) with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(ic(k)) notitle, \

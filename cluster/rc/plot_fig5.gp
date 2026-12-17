@@ -63,12 +63,12 @@ do for [fmt in "pdf png"] {
   set palette defined (-3 "#2166ac", 0 "#f7f7f7", 3 "#b2182b")
   set cbrange [-3:3]
   set cbtics 1
-  set cblabel "z-score" offset 0.9,0
+  set cblabel "Z-score" offset 0.9,0
   set xrange [0.5:16.5]
   set yrange [0.5:13.5]
   set xtics (1, 8, 16)
   set ytics (1, 4, 7, 10, 13)
-  set xlabel "time step" offset 0,0.4
+  set xlabel "Time step" offset 0,0.4
   set ylabel "MFCC coefficient" offset 0.2,0
   set label 1 sprintf("(a) MFCC, digit %d", D) at graph 0, graph 1.07 left
   plot "fig5_mfcc.dat" matrix using ($1 + 1):($2 + 1):3 with image
@@ -84,7 +84,7 @@ do for [fmt in "pdf png"] {
   set label 2 "u′" at screen X(2.10 + pw + 0.08), screen Y(yt + ht + 0.0875) center   # colour bar title
   set yrange [0.5:64.5]
   set ytics ("1" 8.5, "2" 24.5, "3" 40.5, "4" 56.5) scale 0
-  set ylabel "wire" offset 0.2,0
+  set ylabel "Wire" offset 0.2,0
   do for [k=1:3] { set arrow k from 0.5, 16*k + 0.5 to 16.5, 16*k + 0.5 nohead lw 0.75 lc rgb "#444444" front }
   set label 1 "(b) node inputs" at graph 0, graph 1.07 left
   plot "fig5_inputs.dat" matrix using ($1 + 1):($2 + 1):3 with image
@@ -118,8 +118,8 @@ do for [fmt in "pdf png"] {
   set yrange [9.5:-0.5]
   set xtics 0, 1, 9 scale 0
   set ytics 0, 1, 9 scale 0
-  set xlabel "predicted digit" offset 0,0.4
-  set ylabel "true digit" offset 0.2,0
+  set xlabel "Predicted digit" offset 0,0.4
+  set ylabel "True digit" offset 0.2,0
   eval margins(0.42, 1.25, yb, hb)
   eval cbox(0.42 + 1.25 + 0.05, yb, hb)
   set label 1 "(e) 300 K, ".acc300." %" at graph 0, graph 1.07 left
@@ -137,11 +137,11 @@ do for [fmt in "pdf png"] {
   set x2range [0.8:70]
   set logscale x2
   set x2tics ("512" 1, "256" 2, "128" 4, "64" 8, "32" 16) out scale 0.5
-  set x2label "time per utterance (ns)" offset 0,-0.4
+  set x2label "Time per utterance (ns)" offset 0,-0.4
   set yrange [78:98]
   set ytics 80, 5, 95 scale 0.5
-  set xlabel "number of wires" offset 0,0.4
-  set ylabel "test accuracy (%)" offset 0.2,0
+  set xlabel "Number of wires" offset 0,0.4
+  set ylabel "Test accuracy (%)" offset 0.2,0
   set grid ytics lc rgb "#e0e0e0" lw 1
   set label 1 "(f) 64 nodes in total" at graph 0, graph 1.30 left
   set arrow 1 from 0.8, ctrl_lin to 70, ctrl_lin nohead dt 2 lw 1 lc rgb cref
@@ -171,7 +171,7 @@ do for [fmt in "pdf png"] {
   set xtics ("1" 1, "2" 2, "4" 4, "8" 8, "16" 16, "32" 32, "64" 64) scale 0.5
   set x2range [0.8:100]
   set x2tics ("16" 1, "64" 4, "256" 16, "1024" 64) out scale 0.5
-  set x2label "nodes per time step" offset 0,-0.4
+  set x2label "Nodes per time step" offset 0,-0.4
   set yrange [55:100]
   set ytics 60, 10, 100 scale 0.5
   unset ylabel

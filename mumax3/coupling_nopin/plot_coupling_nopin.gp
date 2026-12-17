@@ -38,8 +38,8 @@ do for [fmt in "pdf png"] {
   set lmargin at screen X(0.50); set rmargin at screen X(2.15)
   set xrange [0:10]; set xtics 0, 2, 10; set mxtics 2
   set yrange [0:*]; set ytics auto
-  set xlabel "time (ns)" offset 0, 0.4
-  set ylabel "outward displacement (nm)" offset 1.2, 0
+  set xlabel "Time (ns)" offset 0, 0.4
+  set ylabel "Outward displacement (nm)" offset 1.2, 0
   set label 1 "(a) two free walls" at graph 0, graph 1.07 left
   set offsets 0, 0, graph 0.35, 0                 # room for the key above the curves
   set key at graph 0.03, graph 0.98 top left Left reverse maxrows 3 samplen 1.2 spacing 1.0 width -1 title "g (nm)"
@@ -50,8 +50,8 @@ do for [fmt in "pdf png"] {
   # ---------------- (b) displacement after 2 and 10 ns vs separation ----------------
   set lmargin at screen X(2.68); set rmargin at screen X(4.10)
   set logscale x; set xrange [7:700]; set xtics ("10" 10, "100" 100); set mxtics 10
-  set xlabel "separation g (nm)"
-  set ylabel "displacement (nm)" offset 1.2, 0
+  set xlabel "Nanowire separation g (nm)"
+  set ylabel "Outward displacement (nm)" offset 1.2, 0
   set label 1 "(b) after 2 and 10 ns" at graph 0, graph 1.07 left
   set key default
   set key inside bottom left Left reverse samplen 1.2 spacing 1.0 width -2 title ""
@@ -65,8 +65,8 @@ do for [fmt in "pdf png"] {
   set lmargin at screen X(4.62); set rmargin at screen X(5.82)
   set xrange [0:3.3]; set xtics 0, 1, 3; set mxtics 2
   set yrange [0:*]
-  set xlabel "field B (mT)"
-  set ylabel "wall velocity (m s^{−1})" offset 1.2, 0
+  set xlabel "Field B (mT)"
+  set ylabel "Wall velocity (m s^{−1})" offset 1.2, 0
   set label 1 "(c) one free wall" at graph 0, graph 1.07 left
   set offsets 0, 0, graph 0.08, 0
   set key default

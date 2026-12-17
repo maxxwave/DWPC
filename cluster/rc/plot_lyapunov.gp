@@ -54,7 +54,7 @@ do for [fmt in "pdf png"] {
   # ---------------- (b) largest Lyapunov exponent ----------------
   set bmargin at screen Y(0.42); set tmargin at screen Y(1.80)
   set format x "%g"
-  set xlabel "drive amplitude J_0 (10^{12} A m^{−2})" offset 0, 0.3
+  set xlabel "Drive amplitude J_0 (10^{12} A m^{−2})" offset 0, 0.3
   set yrange [*:*]
   set autoscale y
   set ytics auto

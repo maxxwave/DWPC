@@ -55,7 +55,7 @@ do for [fmt in "pdf png"] {
   set xtics add ("" 2 1, "" 8 1, "" 32 1, "" 120 1)
   set tics out nomirror scale 0.5
   set grid ytics lc rgb "#e0e0e0" lw 1
-  set xlabel "number of wires" offset 0,0.3
+  set xlabel "Number of wires" offset 0,0.3
   unset key
 
   # legend, one row above the panels: temperatures, then coupled / uncoupled
@@ -75,7 +75,7 @@ do for [fmt in "pdf png"] {
   set rmargin at screen X(pl(1) + pw)
   set yrange [40:101]
   set ytics 10
-  set ylabel "test accuracy (%)" offset 1.4,0
+  set ylabel "Test accuracy (%)" offset 1.4,0
   set label 1 "(a) task 1" at graph 0, graph 1.05 left
   set arrow 1 from 0.8, 94.7 to 150, 94.7 nohead dt 2 lc rgb cref lw 1
   plot sel(nw, "V4", "300", "1") using 3:(100*$9):(100*$10) with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(4), \
@@ -90,7 +90,7 @@ do for [fmt in "pdf png"] {
   set rmargin at screen X(pl(2) + pw)
   set yrange [0:2.8]
   set ytics 0.5
-  set ylabel "memory capacity" offset 1.4,0
+  set ylabel "Memory capacity" offset 1.4,0
   set label 1 "(b) random input" at graph 0, graph 1.05 left
   plot sel(mem, "memv4", "300", "1") using 3:12:13 with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(4), \
        sel(mem, "memv4", "300", "0") using ($3*sh):12:13 with yerrorbars lw 1 pt 6 ps 0 lc rgb colour(4), \
@@ -103,7 +103,7 @@ do for [fmt in "pdf png"] {
   set rmargin at screen X(pl(3) + pw)
   set yrange [0:9]
   set ytics 2
-  set ylabel "effective dimension D_{eff}" offset 1.4,0
+  set ylabel "Effective dimension D_{eff}" offset 1.4,0
   set label 1 "(c) random input" at graph 0, graph 1.05 left
   plot sel(mem, "memv4", "300", "1") using 3:18:19 with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(4), \
        sel(mem, "memv4", "300", "0") using ($3*sh):18:19 with yerrorbars lw 1 pt 6 ps 0 lc rgb colour(4), \

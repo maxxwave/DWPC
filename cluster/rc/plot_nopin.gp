@@ -75,7 +75,7 @@ do for [fmt in "pdf png"] {
   set tmargin at screen 0.665
   set bmargin at screen 0.455
   set format x "%g"
-  set xlabel "time (μs)" offset 0,0.3
+  set xlabel "Time (μs)" offset 0,0.3
   set ylabel "DW position (μm)"
   set yrange [*:*]
   set label 1 "(b) without pinning"
@@ -97,8 +97,8 @@ do for [fmt in "pdf png"] {
   set xtics ("10" 10, "20" 20, "50" 50, "100" 100, "200" 200, "500" 500, "off" xoff)
   set yrange [48:124]
   set ytics 50,10,100
-  set xlabel "nanowire separation g (nm)" offset 0,0
-  set ylabel "test accuracy (%)"
+  set xlabel "Nanowire separation g (nm)" offset 0,0
+  set ylabel "Test accuracy (%)"
   set key at graph 0.5, graph 0.985 center top vertical maxrows 3 samplen 2 width 1 font lfont
   set arrow 3 from 750, graph 0 to 750, graph 0.8 nohead lc rgb "#bbbbbb" lw 0.5
   set label 1 "(c)" at graph 0, graph 1.03

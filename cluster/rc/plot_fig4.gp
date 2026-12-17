@@ -77,8 +77,8 @@ do for [fmt in "pdf png"] {
   set xrange [0.8:150]
   set xtics ("1" 1, "4" 4, "16" 16, "64" 64)
   set xtics add ("" 2 1, "" 8 1, "" 32 1, "" 120 1)
-  set xlabel "number of wires" offset 0,0.3
-  set ylabel "test accuracy (%)" offset 1.4,0
+  set xlabel "Number of wires" offset 0,0.3
+  set ylabel "Test accuracy (%)" offset 1.4,0
   do for [k=1:3] {
     eval panel(k)
     f = word(bud." ".nw." ".nw, k)
@@ -101,8 +101,8 @@ do for [fmt in "pdf png"] {
   set xtics ("10" 10, "30" 30, "100" 100, "300" 300)
   set yrange [0:1.3]
   set ytics 0.2
-  set xlabel "nanowire separation g (nm)" offset 0,0.3
-  set ylabel "memory capacity" offset 1.4,0
+  set xlabel "Nanowire separation g (nm)" offset 0,0.3
+  set ylabel "Memory capacity" offset 1.4,0
   set label 1 "(d) 4 wires × 8 nodes" at graph 0, graph 1.06 left
   plot sel(mem, "mem", "300", "1") using 5:12:13 with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(4), \
        for [i=1:4] sel(mem, "mem", word(Tlist, i), "1") using 5:12 with linespoints lw 1.5 dt 1 pt 7 ps 0.45*psf lc rgb colour(i)
@@ -112,12 +112,12 @@ do for [fmt in "pdf png"] {
   set xrange [0.8:150]
   set xtics ("1" 1, "4" 4, "16" 16, "64" 64)
   set xtics add ("" 2 1, "" 8 1, "" 32 1, "" 120 1)
-  set xlabel "number of wires" offset 0,0.3
+  set xlabel "Number of wires" offset 0,0.3
   do for [k=5:6] {
     eval panel(k)
     c = (k == 5) ? 12 : 18             # column of the mean (the standard deviation is the next one)
-    if (k == 5) { set yrange [0:2.8]; set ytics 0.5; set ylabel "memory capacity" offset 1.4,0 }
-    if (k == 6) { set yrange [0:9]; set ytics 2; set ylabel "effective dimension D_{eff}" offset 1.4,0 }
+    if (k == 5) { set yrange [0:2.8]; set ytics 0.5; set ylabel "Memory capacity" offset 1.4,0 }
+    if (k == 6) { set yrange [0:9]; set ytics 2; set ylabel "Effective dimension D_{eff}" offset 1.4,0 }
     set label 1 ((k == 5) ? "(e) 480 nodes in total" : "(f) 480 nodes in total") at graph 0, graph 1.06 left
     plot sel(bud, "memw480", "300", "1") using 3:c:c+1 with yerrorbars lw 1 pt 7 ps 0 lc rgb colour(4), \
          for [i=1:4] sel(bud, "memw480", word(Tlist, i), "1") using 3:c with linespoints lw 1.5 dt 1 pt 7 ps 0.45*psf lc rgb colour(i), \

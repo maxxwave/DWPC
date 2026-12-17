@@ -30,10 +30,10 @@ stats mean using 10:11 nooutput
 nx = STATS_max_x
 ny = STATS_max_y
 
-if (col == 5) { cblab = "cross-validation accuracy (%)" }
-if (col == 7) { cblab = "test accuracy (%)" }
-if (col == 6) { cblab = "std of the cross-validation accuracy (%)" }
-if (col == 8) { cblab = "std of the test accuracy (%)" }
+if (col == 5) { cblab = "Cross-validation accuracy (%)" }
+if (col == 7) { cblab = "Test accuracy (%)" }
+if (col == 6) { cblab = "Std of the cross-validation accuracy (%)" }
+if (col == 8) { cblab = "Std of the test accuracy (%)" }
 
 set encoding utf8
 

@@ -258,3 +258,18 @@ has to be rebuilt once after git pull:
 
 Test of 9 Dec 2026 (300 periods): lambda = -1/ns (DW in its well) up to J0 = 10.25e12, 4-8/ns above
 J0 = 10.5e12 (DW driven out of the well), with a few periodic windows.
+
+## Matt's tests (scan_matt.sh)
+
+a) Readout only at the end of each utterance, or every 8 time steps: every spoken run now also writes
+`spoken_readout_subsets.data`, the same reservoir states read out at steps 8 and 16 (every 8) and at step 16
+only (end), next to the full readout of `spoken_result.data`. No extra simulation is needed.
+b) Input only into the first wire (14th column of the table, INPUTW = 1, rc_input key `input_wires`): the other
+wires keep the bare drive J0 and feel the input only through the coupling; the uncoupled runs are the control.
+
+    cd ~/DWPC && git pull && make                        # needs the DWPC version of 17 Dec 2026
+    cd cluster/rc
+    bash scan_matt.sh 2e12 3e12                          # 160 runs: 80 spoken (4 and 16 wires), 80 sine/square
+    nohup bash run_local.sh matt.txt > matt.log 2>&1 &
+    bash collect_rc.sh matt; bash mean_rc.sh matt_results.tsv > matt_mean.txt
+    bash collect_subsets.sh matt > matt_subsets.txt      # readout at all steps / every 8 / end, per series

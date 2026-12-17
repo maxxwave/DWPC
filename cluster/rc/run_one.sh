@@ -1,18 +1,20 @@
 #!/bin/bash
 # Runs line number $1 of the table $2 (e.g. bash run_one.sh 17 separation.txt).
 # Results go to ~/dwpc_rc/<table name>/<run name>/
-# Columns of a table line: NAME TASK NW NV TEMP SEP COUPLING J0 DJ SEED [MASK] [THETA] [PINNING]
-# (the last three are optional: binary, THETA of physics.sh, on)
+# Columns of a table line: NAME TASK NW NV TEMP SEP COUPLING J0 DJ SEED [MASK] [THETA] [PINNING] [INPUTW]
+# (the last four are optional: binary, THETA of physics.sh, on, 0)
+# INPUTW: number of wires that receive the input (0 = all; 1 = only the first wire, the others only through the coupling)
 LINE=$1
 TABLE=$2
 HERE=$(cd $(dirname $0) && pwd)
 DWPC_DIR=$(cd $HERE/../.. && pwd)
 source $HERE/physics.sh
 
-read NAME TASK NW NV TEMP SEP COUPLING J0 DJ SEED MASK THETA_RUN PINNING <<< "$(sed -n "${LINE}p" $TABLE)"
+read NAME TASK NW NV TEMP SEP COUPLING J0 DJ SEED MASK THETA_RUN PINNING INPUTW <<< "$(sed -n "${LINE}p" $TABLE)"
 [ -z "$MASK" ] && MASK=binary
 [ -z "$THETA_RUN" ] && THETA_RUN=$THETA
 [ -z "$PINNING" ] && PINNING=on
+[ -z "$INPUTW" ] && INPUTW=0
 
 # One input sample (NV nodes of THETA_RUN) must last a whole number of periods of the drive,
 # so that every sample starts at the same phase of the current. With 2.5 periods per sample
@@ -157,6 +159,8 @@ J0=$J0
 dJ=$DJ
 seed=$SEED
 split_block=$SPLIT_BLOCK
+input_wires=$INPUTW
+readout_subsets=1
 cv_folds=5
 lambda_min=1e-4
 lambda_max=1e3
@@ -173,6 +177,7 @@ J0=$J0
 dJ=$DJ
 seed=$SEED
 mask_type=$MASK
+input_wires=$INPUTW
 cv_folds=5
 lambda_min=1e-4
 lambda_max=1e3

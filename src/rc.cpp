@@ -44,6 +44,8 @@ namespace reservoir{
     int input_mode = 0;           // 0 = field, 1 = current
     int mask_uniform = 0;         // rc_input mask_type: binary (+1/-1, default) or uniform (in [-1,1])
     double J0 = 0.0, dJ = 0.0;    // current density offset and input scaling (A/m^2)
+    int input_wires = 0;          // rc_input key input_wires: only wires 1..input_wires receive the input;
+                                  // the others keep the bare drive J0 (or H0) and feel the input only through the coupling (0 = all wires)
     double cv_best_mse = -1.0, cv_best_accuracy = -1.0;   // held-out (CV) scores of the selected lambda
 
     std::ofstream outputfile;
@@ -109,11 +111,12 @@ namespace reservoir{
 
                 // recalculate the field
                 for( int j = 0; j < stor::Nwires; j++) {
+                    double in = (input_wires > 0 && j >= input_wires) ? 0.0 : (0.001 + input_x[t])*mask(j,i);
                     if( input_mode == 1) {
                         stor::V0_mdw[j] = Hc;
-                        stor::j_dens_dw[j] = J0 + dJ*(0.001 + input_x[t])*mask(j,i);
+                        stor::j_dens_dw[j] = J0 + dJ*in;
                     } else {
-                        stor::V0_mdw[j] = Hc + dH*(0.001 + input_x[t])*mask(j,i);
+                        stor::V0_mdw[j] = Hc + dH*in;
                     }
                 }
 
@@ -1074,7 +1077,7 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
                 for( int t = 0; t < Nt; t++) for( int k = 0; k < Nv; k++){
                     for( int j = 0; j < Nw; j++){
                         stor::V0_mdw[j] = Hc;
-                        stor::j_dens_dw[j] = J0 + dJ*(0.001 + U(u, t*Nq + j*Nv + k));
+                        stor::j_dens_dw[j] = (input_wires > 0 && j >= input_wires) ? J0 : J0 + dJ*(0.001 + U(u, t*Nq + j*Nv + k));
                         acc[j] = 0.0;
                     }
                     for( int s = 0; s < no_steps_per_node; s++){
@@ -1115,6 +1118,9 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
             spoken_standardize = rc_inputs.get<int>("standardize", 1);
             spoken_save_inputs = save_states;
             read_cv_settings( rc_inputs);
+            input_wires = rc_inputs.get<int>("input_wires", 0);
+            if( input_wires > 0) std::cout << "Input only in wires 1.." << input_wires << " of " << stor::Nwires << std::endl;
+            int readout_subsets = rc_inputs.get<int>("readout_subsets", 0);
 
             input_mode = 1;
             stor::j_dens = 1.0;                  // J0 and dJ are given directly in A/m^2
@@ -1165,6 +1171,26 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
                 << stor::T0 << "\t" << stor::rij << "\t" << stor::use_DW_coupling << "\t" << (mask_mode ? "binary" : "none") << "\t" << seed << "\t" << Ntest_ok << "\t"
                 << Ntest << "\t" << Ntest_ok/double(Ntest) << "\t" << cv_best_mse << "\t" << cv_best_accuracy << std::endl;
             res.close();
+            if( mask_mode && readout_subsets){
+                // the same states, read out only at some time steps: every 8 steps (8, 16) and the last step (16)
+                const int Nq = X.size(1)/Nt;
+                std::ofstream sub("spoken_readout_subsets.data");
+                sub << "#every\tfeatures\tNtest\tcorrect_test\taccuracy_test\tcv_accuracy" << std::endl;
+                for( int every : {8, Nt}){
+                    int nsel = Nt/every;
+                    array_t<2,double> Xs;
+                    Xs.assign( X.size(0), nsel*Nq, 0.0);
+                    for( int u = 0; u < X.size(0); u++) for( int m = 0; m < nsel; m++){
+                        int t = (m + 1)*every - 1;
+                        for( int q = 0; q < Nq; q++) Xs(u, m*Nq + q) = X(u, t*Nq + q);
+                    }
+                    int nte = 0, ntr = 0, ntr_ok = 0; double lam = cv_fixed_lambda;
+                    int ok = spoken_readout( Xs, sp_sig, cv_fixed_lambda, split_block, nte, ntr, ntr_ok, lam);
+                    sub << every << "\t" << nsel*Nq << "\t" << nte << "\t" << ok << "\t" << ok/double(nte) << "\t" << cv_best_accuracy << std::endl;
+                    std::cout << "Readout every " << every << " steps: test accuracy " << ok/double(nte) << std::endl;
+                }
+                sub.close();
+            }
             std::ofstream sres("spoken_result.data");
             sres << "#Nwires\tNv\ttheta\tJ0\tdJ\tlambda\tNtrain\tcorrect_train\tNtest\tcorrect_test\taccuracy_test" << std::endl;
             sres << stor::Nwires << "\t" << no_nodes << "\t" << theta << "\t" << J0 << "\t" << dJ << "\t" << lambda << "\t" << Ntrain << "\t"
@@ -1299,6 +1325,8 @@ generate_signal_multi_dw( mdw_mask, Signal, input_x, "Signal_multi_dw.out");
             tau = rc_inputs.get<double>("T");
             theta = tau/no_nodes;
             read_cv_settings( rc_inputs);
+            input_wires = rc_inputs.get<int>("input_wires", 0);
+            if( input_wires > 0) std::cout << "Input only in wires 1.." << input_wires << " of " << stor::Nwires << std::endl;
             std::string mtype = rc_inputs.get<std::string>("mask_type", "binary");
             mask_uniform = (mtype.compare("uniform") == 0) ? 1 : 0;
             std::cout << "Mask type: " << (mask_uniform ? "uniform in [-1,1]" : "binary +1/-1") << std::endl;
